@@ -68,7 +68,7 @@ export function startJourney({geometry,detail,parts,wood,grid,renderer,host,pano
  }
  function setStart(i){
    clearInputs();stop()
-   pos=[...stations[i].at];yaw=facing=stations[i].angle;pitch=.028
+   pos=i===6?[-195,966]:[...stations[i].at];yaw=facing=i===6?0:stations[i].angle;pitch=.028
    ground=nav.height(...pos);range=boom
    prevHud='';prevRadar=-1e4;lastDrag=-1e4
    hud()
@@ -107,7 +107,7 @@ export function startJourney({geometry,detail,parts,wood,grid,renderer,host,pano
    if(e.repeat)return
    if(k==='Space'){toggle();return}
    if(k==='KeyV'){pov();return}
-   if(k==='KeyE'){visit();return}
+   if(k==='KeyE'){if(!$('bNear').hidden)$('bNear').click();else visit();return}
    if(movingKeys.includes(k)&&trail.length)stop()
    if(movingKeys.includes(k))headLock=null
    keys.add(k)
@@ -142,7 +142,9 @@ export function startJourney({geometry,detail,parts,wood,grid,renderer,host,pano
  function area(){
    const [x,y]=pos
    if(dist(pos,stations[4].at)<32||x>-159&&x<-97&&y>=218&&y<285)return [4,'寝殿']
-   if(y>284&&x>-257&&x<323)return [5,'内城北区']
+   if(y>937&&y<1018&&x>-255&&x<-119)return [5,'内城北墙西门']
+   if(y>937&&y<1018&&x>=-49&&x<89)return [5,'内城北墙东门']
+   if(y>284&&y<=985&&x>-257&&x<323)return [5,'内城北区']
    if(y>176&&y<=284&&x<186&&x>-225)return [3,'封土北侧']
    if(Math.abs(y)<191&&Math.abs(x)<212)return [3,'封土']
    if(x>=512&&Math.abs(y)<75)return [0,'外东门']
@@ -160,11 +162,17 @@ export function startJourney({geometry,detail,parts,wood,grid,renderer,host,pano
     let closest=0
     for(let n=1;n<6;n++)if(dist(pos,stations[n].at)<dist(pos,stations[closest].at))closest=n
     nextStop=i<0?closest:i===5?0:i+1
-    const status=trail.length?'前往'+stations[target].name+'　·　余 '+Math.ceil(distanceLeft())+' 米':(i===0?'点地名自动前往，或自由行走':caption[i]||'可选择下方地点返回游线')
+    const status=trail.length?'前往'+stations[target].name+'　·　余 '+Math.ceil(distanceLeft())+' 米':(i===0?'点地名自动前往，或自由行走':label.includes('北墙')?(label.includes('西门')?'夯台两侧各一道，宽约 4 米':'单一通道由南向北逐渐放宽'):caption[i]||'可选择下方地点返回游线')
     pan=dist(pos,stations[1].at)<46?0:dist(pos,stations[4].at)<14&&pos[1]>219&&Math.abs(pos[0]+128)<23?1:-1
-    const sig=label+pan+status+nextStop+target
+    const nearby=pan!==-1?'':i===0?'pit':x<-172&&x>-255&&Math.abs(y)<150?'bronze':i===3?'tomb':''
+    const sig=label+pan+status+nextStop+target+nearby
     if(sig===prevHud)return
     prevHud=sig
+    $('bNear').hidden=!nearby
+    if(nearby){
+      $('bNear').dataset.room=nearby
+      $('bNear').textContent=({pit:'东侧 · 一号俑坑',bronze:'封土西侧 · 铜车马',tomb:'封土之下 · 地宫推想'})[nearby]+'　↗'
+    }
     $('walkNumber').textContent=i>=0?fmt(i+1)+'　/　06':'LI  SHAN'
     $('landmark').textContent=label
     $('travelStatus').textContent=status

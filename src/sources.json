@@ -1,12 +1,110 @@
 [
-["秦始皇帝陵博物院 · 四十年考古与保护", "https://www.bmy.com.cn/news/news/1618.html"],
-["段清波、孙伟刚 · 秦始皇帝陵考古五年记","https://www.shanghaimuseum.net/resource/museum_files/resource_files/20150521/babd7d63-5244-43c8-9dd2-abba0715256f.pdf#page=47"],
-["陕西地方志 · 陵园布局及遗址图","https://dfz.shaanxi.gov.cn/zslm/fzzlk/dqcs/201803/P020250630548327427771.pdf#page=107"],
-["Antiquity · 2025 年论文图 2B","https://doi.org/10.15184/aqy.2025.10172"],
-["中国社会科学网 · 封土尺寸与陵寝制度","https://www.cssn.cn/lsx/lsx_kgx/202210/t20221024_5552689.shtml"],
-["陕西历史博物馆 · 陵园考古勘探","https://www.sxhm.com/info/news/detail/12057.html"],
-["外城东门发掘 · 一门一道","https://sn.ifeng.com/c/8D4JBVIZ7CI"],
-["中国社会科学网 · 史料与陵园营建","https://www.cssn.cn/skgz/bwyc/202304/t20230426_5624859.shtml"],
-["地形数据 · Mapzen Terrain Tiles 与 USGS","https://github.com/tilezen/joerd/blob/master/docs/attribution.md"],
-["工作方法参考 · w1379 爱丁堡老城","https://github.com/w1379/Edinburgh-Through-the-Lens"]
+  [
+    "《史记》卷六 · 秦始皇本纪，三十七年九月",
+    "https://ancient-china-books.github.io/shiji/OEBPS/Text/006.htm"
+  ],
+  [
+    "陕西帝王陵墓志 · 墓室尺度的两种物探解释，第94页",
+    "https://dfz.shaanxi.gov.cn/zslm/fzzlk/dqcs/201803/P020250630548327427771.pdf#page=106"
+  ],
+  [
+    "Scientific Reports · 秦陵封土上方汞的激光雷达测量",
+    "https://www.nature.com/articles/s41598-020-67305-x"
+  ],
+  [
+    "西北大学学报 · 秦始皇陵所见帝国文明宇宙观",
+    "https://html.rhhz.net/XBDXXBZSKXB/file-2018-3-24-2.html"
+  ],
+  [
+    "新浪图集 · 地宫想象画和模拟展陈，仅作构图参考",
+    "https://k.sina.cn/article_7018530786_p1a25647e200100rnnj.html"
+  ],
+  [
+    "秦陵博物院 · 秦袖手俑 K0006",
+    "https://bmy.com.cn/impor_collections/426.html"
+  ],
+  [
+    "秦陵博物院 · 秦铜鹤 K0007",
+    "https://bmy.com.cn/impor_collections/421.html"
+  ],
+  [
+    "秦陵博物院 · 秦青铜天鹅 K0007",
+    "https://www.bmy.com.cn/impor_collections/422.html"
+  ],
+  [
+    "秦陵博物院 · 一号坑",
+    "https://www.bmy.com.cn/pitone.html"
+  ],
+  [
+    "中德合作研究 · 兵马俑坑木构和过洞",
+    "https://www.arc.ed.tum.de/fileadmin/w00cgv/rkk/media_rkk/downloads/BLD_AH_83_Teil1.pdf#page=46"
+  ],
+  [
+    "故宫博物院 · 秦陶马",
+    "https://www.dpm.org.cn/collection/sculpture/234238.html"
+  ],
+  [
+    "秦陵博物院 · 真彩秦俑",
+    "https://bmy.com.cn/news/news/993.html"
+  ],
+  [
+    "秦陵博物院 · 铜车马及陪葬坑",
+    "https://www.bmy.com.cn/guide/scenic.html?tid=2"
+  ],
+  [
+    "中国机械工程数字博物馆 · 二号铜车马",
+    "https://museum.cmes.org/machinery/mechanism/detail/09a26db461f64e90b45492091e7f32de"
+  ],
+  [
+    "央视新闻 · 铜车马原彩研究",
+    "https://www.yangtse.com/news/yw/202508/t20250824_254304.html"
+  ],
+  [
+    "中新社 · 2025 年秦陵东门新发现",
+    "https://www.chinanews.com.cn/cul/2026/01-19/10554869.shtml"
+  ],
+  [
+    "《文物》简报 · 东门南侧附属建筑",
+    "https://www.zgwwcbcm.com/newsinfo/7316015.html"
+  ],
+  [
+    "秦始皇帝陵博物院 · 四十年考古与保护",
+    "https://www.bmy.com.cn/news/news/1618.html"
+  ],
+  [
+    "段清波、孙伟刚 · 秦始皇帝陵考古五年记",
+    "https://www.shanghaimuseum.net/resource/museum_files/resource_files/20150521/babd7d63-5244-43c8-9dd2-abba0715256f.pdf#page=47"
+  ],
+  [
+    "陕西地方志 · 陵园布局及遗址图",
+    "https://dfz.shaanxi.gov.cn/zslm/fzzlk/dqcs/201803/P020250630548327427771.pdf#page=107"
+  ],
+  [
+    "Antiquity · 2025 年论文图 2B",
+    "https://doi.org/10.15184/aqy.2025.10172"
+  ],
+  [
+    "中国社会科学网 · 封土尺寸与陵寝制度",
+    "https://www.cssn.cn/lsx/lsx_kgx/202210/t20221024_5552689.shtml"
+  ],
+  [
+    "陕西历史博物馆 · 陵园考古勘探",
+    "https://www.sxhm.com/info/news/detail/12057.html"
+  ],
+  [
+    "外城东门发掘 · 一门一道",
+    "https://sn.ifeng.com/c/8D4JBVIZ7CI"
+  ],
+  [
+    "中国社会科学网 · 史料与陵园营建",
+    "https://www.cssn.cn/skgz/bwyc/202304/t20230426_5624859.shtml"
+  ],
+  [
+    "地形数据 · Mapzen Terrain Tiles 与 USGS",
+    "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+  ],
+  [
+    "工作方法参考 · w1379 爱丁堡老城",
+    "https://github.com/w1379/Edinburgh-Through-the-Lens"
+  ]
 ]

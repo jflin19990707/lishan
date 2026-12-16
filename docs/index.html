@@ -1,10 +1,10 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="沿东门入陵，步行穿过三出阙与内城，绕封土至寝殿。浏览秦始皇帝陵园的三维推想复原、影片和全景。">
+<meta name="description" content="步行穿过秦陵东门，参观一号兵马俑坑、二号铜车马与据《史记》推想的主墓室。">
 <link rel="icon" href="seal.svg" type="image/svg+xml">
 <meta property="og:title" content="骊山初照 · 秦始皇帝陵园">
-<meta property="og:description" content="一场从外东门走到寝殿的三维漫游。支持键盘和手机摇杆。">
-<meta property="og:image" content="https://jflin19990707.github.io/lishan/media/06.jpg">
+<meta property="og:description" content="从秦陵东门走到封土，探访《史记》记载的地宫，在星象与山河之间观察棺椁。">
+<meta property="og:image" content="https://jflin19990707.github.io/lishan/media/chamber.jpg">
 <meta property="og:type" content="website">
 <title>骊山初照 · 秦始皇帝陵园</title>
 <style>
@@ -86,6 +86,80 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 @media(min-width:851px) and (min-height:535px){#ringPano{bottom:auto;top:calc(clamp(100px,14vh,160px) + 140px);left:var(--pad);transform:none;background:#fff1d9e8}}
 @media(max-width:850px) and (min-height:541px){#ringPano{bottom:auto;top:230px;left:var(--pad);transform:none}#itinerary button{padding:9px 2.14vw}}
 @media(max-height:540px){.walkDeck{bottom:9px}#itinerary{padding:4px}#itinerary button,#stopAction{font-size:12px;padding:8px 12px}#ringPano{top:145px;left:var(--pad);bottom:auto;transform:none}}
+.bEnter{border:1px solid #ffe5b587;border-radius:50px;padding:14px 23px;gap:10px;background:#19171573;color:#ffefcd;letter-spacing:.12em;font-size:15px}.bEnter:hover{background:#763623;color:#fff}.bEnter svg{width:17px}
+#below{isolation:isolate;touch-action:none;user-select:none;background:#0b1016}#below:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0c0e16a3,transparent 29%,transparent 61%,#07080cc9)}
+#bHost{position:absolute;inset:0}
+#below>*:not(#bHost){position:absolute;z-index:1}
+#rooms,#bStops{background:#101517d4;color:#fff4dc;border:1px solid #cfbe9778}
+#rooms{top:91px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#rooms button{font-size:14px;padding:10px 23px}
+#below .sel{background:#f5e2bd;color:#442b18}
+.bLocation{top:103px;left:var(--pad);pointer-events:none;text-shadow:0 1px 8px #0a0908,0 1px 3px #000}
+#bTitle{font-size:clamp(23px,2.2vw,42px);letter-spacing:.13em}
+#bBadge{font-size:12px;letter-spacing:.12em;color:#f6d69e;padding:4px 9px;border-left:2px solid #e6b77a;background:#14110ca1;display:inline-block;margin-top:8px}
+.bMore{top:101px;right:var(--pad);display:flex;gap:9px}
+.bMore button,#bNear{padding:9px 16px;letter-spacing:.06em;font-size:13px;background:#141414b8;border:1px solid #f7e3b054;border-radius:30px;color:#fff6df;backdrop-filter:blur(10px)}
+#bNear{top:calc(clamp(100px,14vh,160px) + 145px);left:var(--pad);background:#ffedcb;color:#422612}
+.bRead{bottom:clamp(126px,17vh,212px);left:var(--pad);max-width:min(420px,51vw);padding:10px 16px;border-left:2px solid #cfac72;background:linear-gradient(to right,#0d0e12c7,#0d0e128a);color:#fff5de;text-shadow:0 1px 5px #000;pointer-events:none}
+.bRead h3{font:500 22px var(--serif);letter-spacing:.17em;color:#ffe0a5;margin-bottom:5px}
+#bText{line-height:1.77;font-size:13px;letter-spacing:.04em}
+.bDeck{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;display:grid;justify-items:center;gap:12px}
+.bDeck p{font-size:12px;letter-spacing:.09em;color:#fffaee;text-shadow:0 1px 6px black}
+.bTouch,#bStick{display:none}
+#bStick{bottom:24vh;left:var(--pad);width:88px;height:88px;border:1px solid #fff6d290;background:#1f180f69;touch-action:none;border-radius:50%}
+#bStick i{display:block;width:35px;height:35px;border-radius:50%;background:#f7ecd8d4}
+@media(max-width:1160px){#top nav{gap:1.9vw}nav button{font-size:13px;letter-spacing:.08em}.bMore{flex-direction:column}.brand{font-size:18px}.bRead{bottom:123px}#rooms button{padding:9px 17px}.bMore button{padding:8px 12px}}
+@media(pointer:coarse),(max-width:850px){#bStick{display:grid;place-items:center}.bRead{left:auto;right:var(--pad);bottom:130px;width:50vw}.bGuide{display:none}.bTouch{display:block}}
+@media(max-width:850px){
+ #rooms{top:115px}#top nav{gap:0}#top nav button{font-size:clamp(10px,3vw,13px);letter-spacing:0}
+ .bLocation{top:178px}.bMore{top:176px;gap:6px}.bMore button{font-size:11px;padding:6px 10px}
+ #bTitle{font-size:21px}#bBadge{font-size:10px}
+ #rooms button{font-size:12px;padding:9px 18px}
+ #bStops{max-width:97vw;padding:4px;gap:0;overflow:auto;scrollbar-width:none;touch-action:pan-x}
+ #bStops button{padding:9px 1.65vw;font-size:clamp(10px,2.82vw,13px);letter-spacing:0}
+ .bDeck{gap:8px;bottom:max(16px,env(safe-area-inset-bottom))}.bDeck p{font-size:11px}
+ .bRead{bottom:100px;width:calc(100vw - var(--pad)*2 - 99px);max-width:420px;line-height:1.35;padding:8px 10px}.bRead h3{font-size:16px}#bText{font-size:11px;line-height:1.48}#bStick{bottom:118px}
+ .home-actions{gap:12px;flex-wrap:wrap;max-width:90vw}.bEnter{padding:12px;font-size:13px}.home-actions .enter-walk{padding:13px 14px;font-size:13px}#bNear{top:232px;font-size:12px}
+}
+@media(max-width:580px) and (min-height:501px){.home-actions .play{width:100%;margin-top:8px}.play .round{height:42px;width:42px}.hero{transform:translateY(-40%)}.hero h1{font-size:clamp(44px,13vw,60px)}}
+@media(max-height:540px){
+ #rooms{top:65px}#rooms button,#bStops button{padding:6px 11px;font-size:11px}.bLocation,.bMore{top:65px}
+ .bMore button{padding:5px 9px;font-size:11px}#bTitle{font-size:18px}#bBadge{font-size:9px}
+ .bDeck p{display:none}.bDeck{bottom:8px}.bRead{bottom:57px;padding:4px 9px;font-size:11px;line-height:1.2}.bRead h3{font-size:14px;display:inline;margin-right:8px}#bText{font-size:10px;line-height:1.2}
+ #bStick{bottom:53px}#top nav{gap:10px}.brand{font-size:15px;gap:4px}#bNear{top:154px}
+}
+#below[data-room=tomb] #bStops button{padding:10px clamp(9px,1vw,20px)}
+#bName{letter-spacing:.055em}
+.bRead{max-width:410px}
+@media(max-width:1060px){
+ #below[data-room=tomb] #bStops{display:grid;grid-template-columns:repeat(6,1fr);border-radius:16px;max-width:94vw;overflow:visible}
+ #below[data-room=tomb] #bStops button{padding:8px .9vw;letter-spacing:0;font-size:clamp(10px,2.61vw,13px)}
+ #below[data-room=tomb] .bRead{bottom:145px}
+ #below[data-room=tomb] #bStick{bottom:155px}
+}
+@media(max-width:580px){
+ #bName{font-size:14px;line-height:1.44;letter-spacing:0}
+ #below[data-room=tomb] #bStops{width:94vw}
+ #below[data-room=tomb] #bStops button{padding:8px 0}
+ #below[data-room=tomb] .bRead{bottom:132px}
+}
+@media(max-height:540px){
+ #below[data-room=tomb] #bStops{display:flex;border-radius:28px;overflow-x:auto;width:94vw}
+ #below[data-room=tomb] .bRead,#below[data-room=tomb] #bStick{bottom:60px}
+}
+#sources .paper>.spread:first-child{position:sticky;top:0;z-index:2;background:#f6f0df;padding:12px 0}
+#sources .paper{padding-top:12px}#compare{scroll-margin-top:88px}#scalePlan{width:100%;height:auto;margin:14px auto 2px;stroke-width:1}
+.paper p.figCaption{font-size:12px;color:#6e583a;margin-bottom:14px;line-height:1.68}
+#bName{font-size:clamp(16px,1.4vw,20px)}#bBadge{letter-spacing:.095em}
+.bMore button:hover{border-color:#eecc8b;color:#eecc8b}
+#below.clean .bLocation,#below.clean .bRead,#below.clean .bDeck,#below.clean #rooms,#below.clean .bMore button:not(#bHide),body.clean #top{display:none}
+#below.clean:after{display:none}#below.clean .bMore{right:19px;top:18px;opacity:.55}#below.clean .bMore:hover{opacity:1}
+#below.clean #bStick{opacity:.45}#below.clean #bStick:active{opacity:1}
+@media(max-width:1270px){.bMore{flex-direction:column;gap:6px}.bMore button{padding:7px 11px}}
+@media(max-width:850px){#bName{font-size:14px}.bMore button{padding:5px 9px}#bBadge{letter-spacing:.03em}#model .seg button{padding:9px 2.35vw}}
+@media(max-width:540px){#bTitle{font-size:18px}.bMore button{font-size:11px}#bBadge{font-size:10px}#bText{font-size:11px}}
+@media(max-height:540px){#bName{font-size:13px}}
+
 </style>
 <body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -94,14 +168,14 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 </defs></svg>
 <header id="top">
 <button class="brand row" data-nav="front" aria-label="回到首页"><span class="mark"><svg viewBox="0 0 30 34" aria-hidden="true"><rect x="1" y="1" width="28" height="32" rx="2"/><path d="M6 6h18M6 10h18M5 14h20M15 4v8L6 21m10-8 8 8M10 21h10M7 25h16M15 17v12M6 29l6-4m6 0 6 4"/></svg></span>秦始皇陵</button>
-<nav><button data-nav="front" class="active">序章</button><button data-nav="journey">步行游览</button><button data-nav="model">三维沙盘</button><button data-nav="look">全景漫游</button><button data-nav="album">影像集</button></nav>
+<nav><button data-nav="front" class="active">序章</button><button data-nav="journey">步行游览</button><button data-nav="below">地宫与俑坑</button><button data-nav="model">三维沙盘</button><button data-nav="look">全景漫游</button><button data-nav="album">影像集</button></nav>
 <button id="info" class="meta row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>复原考据</button></header>
 <main>
 <section id="front">
 <img id="back" class="fill" alt="骊山北麓的秦始皇陵园">
-<div class="hero"><p class="overline">秦始皇帝陵园 · 地表推想复原</p>
+<div class="hero"><p class="overline">秦始皇帝陵园 · 考古与推想复原</p>
 <h1>骊山初照</h1><p class="caps">MOUNT LI AT FIRST LIGHT</p>
-<div class="home-actions row"><button class="enter-walk row" data-nav="journey"><svg><use href="#steps"/></svg>步行入陵</button><button class="play row" id="play"><span class="round"><svg viewBox="0 0 24 24"><path d="M4 2v20L22 12Z"/></svg></span>播放短片 <span class="time">00:36</span></button></div></div>
+<div class="home-actions row"><button class="enter-walk row" data-nav="journey"><svg><use href="#steps"/></svg>步行入陵</button><button data-nav="below" class="bEnter row">探访地宫 <svg><use href="#arr"/></svg></button><button class="play row" id="play"><span class="round"><svg viewBox="0 0 24 24"><path d="M4 2v20L22 12Z"/></svg></span>播放短片 <span class="time">00:36</span></button></div></div>
 <div class="edge spread"><p class="loc"><span>陕西 · 临潼</span>　　34°22′54″ N　109°15′14″ E</p><div class="switch row"><span class="indicator" id="heroNum"></span><button class="round prev" aria-label="上一幅"><svg style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="round next" aria-label="下一幅"><svg><use href="#arr"/></svg></button></div></div>
 </section>
 <section id="movie" hidden><video id="film" controls playsinline preload="none"></video><button id="leave" class="round close" aria-label="关闭影片"><svg><use href="#x"/></svg></button></section>
@@ -116,19 +190,33 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <button id="fast" title="Shift 加速"><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6M13 6l6 6-6 6"/></svg>疾行</button>
 <button id="goStart" title="返回外东门起点"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>回起点</button>
 </div>
-<button id="ringPano" hidden></button>
+<button id="ringPano" hidden></button><button id="bNear" hidden></button>
 <div class="walkDeck">
 <div class="row" id="walkMenu"><div id="itinerary" aria-label="自动步行目的地"></div><button id="stopAction"></button></div>
 <div id="walkKeys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走动　　 拖动看四周　　 <kbd>Shift</kbd> 疾行　　 <kbd>V</kbd> 切视角　　 <kbd>空格</kbd> 启停导览</div>
 <div id="walkTip">左侧摇杆走动　·　拖动画面环视　·　点地名自动前往</div>
 </div>
 </section>
+<section id="below" hidden>
+<div id="bHost"></div>
+<div id="rooms" class="seg" aria-label="地下展区">
+<button data-room="tomb">地宫推想</button><button data-room="pit">一号俑坑</button><button data-room="bronze">铜车马</button>
+</div>
+<div class="bLocation"><h2 id="bTitle"></h2><span id="bBadge"></span></div>
+<div class="bMore"><button id="bHide">净览</button><button id="bCompare">位置与尺度</button><button data-nav="journey">返回地表 ↑</button></div>
+<div id="bStick" aria-label="拖动摇杆行走"><i></i></div>
+<div class="bRead"><h3 id="bName"></h3><span id="bText"></span></div>
+<div class="bDeck">
+<div id="bStops" class="seg" aria-label="观察点"></div>
+<p class="bGuide">WASD 行走　 ·　 拖动环视　 ·　 空格前往下一处　 ·　 滚轮拉近　 ·　 H 净览</p>
+<p class="bTouch">左侧摇杆移动　·　拖动环视　·　点下方名称前往</p>
+</div></section>
 <section id="model" hidden>
 <div id="sandHost"></div>
 <div class="note"><span class="caps" id="chapter"></span><h2 id="focus"></h2><p id="story"></p><span class="sub" id="measure"></span><button id="mapEnter"><svg><use href="#steps"/></svg>从这里起步</button></div>
 <div class="tools"><div class="compass" id="north">N<svg viewBox="0 0 24 44"><path fill="currentColor" d="M12 1L5 22H19Z"/><path d="M12 43L5 22H19Z"/></svg></div>
 <button id="plus" class="round" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12H19M12 5V19"/></svg></button><button id="minus" class="round" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button><button id="reset" class="round" aria-label="复位" title="复位"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button></div>
-<div class="edge spread"><div class="seg" id="places"><button>全陵</button><button>封土</button><button>东阙</button><button>寝殿</button><button>北区</button></div><div class="hint">拖动旋转　·　滚轮缩放　·　右键平移</div></div>
+<div class="edge spread"><div class="seg" id="places"><button>全陵</button><button>封土</button><button>东阙</button><button>寝殿</button><button>北区</button><button>北门</button></div><div class="hint">拖动旋转　·　滚轮缩放　·　右键平移</div></div>
 </section>
 <section id="look" hidden><div id="panoHost"></div><button id="returnWalk" data-nav="journey">←　返回步行</button>
 <div class="edge spread"><div><h2 id="pName"></h2><span class="sub">360°　拖动环视 · 双击复位</span></div><div class="seg" id="panos"><button>东阙之间</button><button>寝殿前庭</button></div></div>
@@ -146,8 +234,32 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <h3>二　封土的尺度</h3>
 <p>模型参照现存封土约 345 × 350 米、高约 52.5 米这一组数据。秦代初建范围和高度存在不同研究意见。坡面的分级、植被疏密是对“树草木以象山”的视觉推想。</p>
 <h3>三　哪些是推想</h3>
-<p>屋顶、檐高、门扇、彩绘、旗帜、路面与秋景均为艺术推演。门址的考古信息主要来自基址。未发掘的地宫和陵园外的兵马俑坑不在本次地表复原范围内。步行游览沿用沙盘地形，东门、母阙和寝殿近景采用精细模型。人物及衣饰为创作。行至三出阙或寝殿可切入固定机位全景，退出后可从原处继续行走。</p>
+<p>屋顶、檐高、门扇、彩绘、旗帜、路面与秋景均为艺术推演。门址的考古信息主要来自基址。地宫尚未发掘。地下展区将文献推想和有出土依据的两处展陈分开。步行游览沿用沙盘地形，东门、母阙和寝殿近景采用精细模型。人物及衣饰为创作。行至三出阙或寝殿可切入固定机位全景，退出后可从原处继续行走。</p>
+<hr>
+<h3 id="compare">四　封土下有多大</h3>
+<p>主墓室尚未发掘。钻探和物探将墓圹主体估为东西约 170 米、南北约 145 米。墓圹是营建时开挖的范围，内部墓室小得多。</p>
+<svg id="scalePlan" viewBox="0 0 352 248" role="img" aria-label="墓圹与两种墓室估计的同尺度平面示意图。北在上。">
+<g font-size="12" text-anchor="middle" stroke="none" fill="#4f3325">
+<path fill="#c5af86" fill-opacity=".28" stroke="#957e56" d="M48 14H303V231.5H48Z"/>
+<path fill="none" stroke="#826d4f" stroke-dasharray="4 4" d="M66.75 29H284.25V216.5H66.75Z"/>
+<path fill="#993e25" fill-opacity=".2" stroke="#993e25" d="M115.5 85.25H235.5V160.25H115.5Z"/>
+<path fill="#504c39" stroke="#544a39" d="M138 92.75H213V152.75H138Z"/>
+<text x="176" y="127" fill="#f6f1d8">50 × 40</text><text x="176" y="178" fill="#93381f">80 × 50</text>
+<text x="176" y="52">推测宫墙 145 × 125</text><text x="176" y="207">墓圹主体 170 × 145</text>
+<text x="328" y="34">北</text><path d="M328 42l-5 20 5-4 5 4z"/><text x="21" y="126">西</text><text x="327" y="126">东</text>
+</g></svg>
+<p class="figCaption">平面尺度比照，单位为米。两种估计叠加于同一中心，虚线为推测宫墙。色块不代表两重墓室。</p>
+<p>《陕西帝王陵墓志》第 94 页收录两种估计。其一约 80 × 50 米、高 15 米，另有重力异常拟合约 50 × 40 米、高 10 米。游览采用前者，视觉上的开阔空间、灯光和柱网均为设计选择。</p>
+<h3>五　如何读《史记》</h3>
+<p>“上具天文，下具地理”给出了上下关系。星图和山川的具体图案没有传世，日月北斗、环形纹和两侧地貌取意于这一记述。汞异常是测量结果，发亮的河道则是对“水银为百川江河大海”的想象。水量、位置以及今天的状态均不明。</p>
+<p>“下铜而致椁”不能直接确定棺椁材料和层数。剖视将盖、外椁、内层和漆棺拆开示意。门阙、高台、壁画、桥和灯具参考公开的复原画与展览模型，图像只能用来比较不同想法。</p>
+<h3>六　哪些实物来自别处</h3>
+<p>袖手俑出土于封土西南的 K0006 坑，铜鹤和青铜天鹅出土于 K0007 坑。主室借这些形象讲述“百官”和“奇器珍怪”，未发现它们在主墓室内的摆放证据。</p>
+<p>一号兵马俑坑在陵园以东，全坑约 230 × 62 米。这里只重构东段，留出游览缝隙，揭开一部分棚木。封土西侧出土的二号铜车马另设展台。三个场景之间用按钮切换，彼此没有虚构的地下通道。</p>
+<h3>七　地表核查</h3>
+<p>实时模型已修订北门。内城北墙两门距西北角约 70 米、275 米，西侧两道夹台，东侧单道北宽南窄。外北门按约 93 × 7 米的门址建模，中部通道数尚未确定。</p>
+<p>模型保留两重城垣上的九处门址。2025 年在东门区两垣之间又发现南北向门道，暂未加建。东阙沿用三出阙推想，南侧附属建筑另有廊庑式高台的解释。寝殿院墙与封土北沿的间距约 45 米，与文献所载甲组基址约 53 米有差别。东北墓群排列为示意。影片、静帧及全景保留修订前的景观。</p>
 <hr><h3>资料与制作</h3><p id="refs"></p>
 <p style="margin-top:20px">《骊山初照》· 36 秒<br>Blender / Cycles 生成影像。配乐《骊山·霁》以合成音色拟琴、箫和钟声。网页按需加载 720p 影片。</p><p style="margin-top:16px;font-size:12px">地形数据取自 Mapzen Terrain Tiles，经过裁切、重采样与局部整平。SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.</p>
 </div></dialog>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=2"></script></body></html>
