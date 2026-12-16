@@ -1,0 +1,12 @@
+{
+  "name": "lishan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/exhibit.js --bundle --minify --outfile=docs/app.js",
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1 --directory docs"
+  },
+  "dependencies": {"three": "0.180.0"},
+  "devDependencies": {"esbuild": "0.28.2"}
+}

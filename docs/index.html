@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="沿东门入陵，步行穿过三出阙与内城，绕封土至寝殿。浏览秦始皇帝陵园的三维推想复原、影片和全景。">
+<link rel="icon" href="seal.svg" type="image/svg+xml">
+<meta property="og:title" content="骊山初照 · 秦始皇帝陵园">
+<meta property="og:description" content="一场从外东门走到寝殿的三维漫游。支持键盘和手机摇杆。">
+<meta property="og:image" content="https://jflin19990707.github.io/lishan/media/06.jpg">
+<meta property="og:type" content="website">
+<title>骊山初照 · 秦始皇帝陵园</title>
+<style>
+:root{color-scheme:dark;--ivory:#fff8e7;--gold:#eac590;--rule:#f8e4bc54;--ink:#322b20;--seal:#9d3924;--serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;--pad:clamp(24px,5.25vw,106px)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{background:#141719;color:var(--ivory);font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,a{touch-action:manipulation;color:inherit;background:none;border:none;font:inherit;padding:0;cursor:pointer;text-decoration:none;transition:color .23s,background .23s,opacity .22s,transform .35s}
+button:hover,a:hover{color:var(--gold)}button:focus-visible,a:focus-visible{outline:2px solid #d4a461;outline-offset:5px}
+[hidden]{display:none!important}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.45;vertical-align:middle}h1,h2,h3,p{margin:0;font-weight:400}.serif,h1,h2,h3{font-family:var(--serif)}.num{font:italic 16px 'Baskerville',Georgia,serif;letter-spacing:.06em}.spread{display:flex;align-items:center;justify-content:space-between}.row{display:flex;align-items:center;gap:18px}.caps{font:11px/1.6 'Georgia',serif;letter-spacing:.23em}
+#top{position:absolute;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;padding:0 var(--pad);height:100px;align-items:center;z-index:5;pointer-events:none;background:linear-gradient(#080b0d8a,transparent)}
+#top>*{pointer-events:auto}.brand{justify-self:start;gap:13px;font:600 22px var(--serif);letter-spacing:.17em}.mark{display:inline-block;position:relative;width:31px;height:35px;background:#963826;border-radius:2px;padding:2px;transform:rotate(-2deg)}.mark svg{width:100%;height:100%;stroke:#ffedd0;stroke-width:1.5}
+nav{display:flex;gap:clamp(22px,3.5vw,66px)}nav button{padding:12px 0;letter-spacing:.15em;font-size:14px;opacity:.72;position:relative;white-space:nowrap}nav .active,nav button:hover{opacity:1}nav .active:after{content:'';position:absolute;height:1px;background:currentColor;bottom:3px;left:calc(50% - 13px);width:24px}.meta{justify-self:end;gap:9px;letter-spacing:.12em;font-size:13px}.meta svg{width:19px}
+section,.fill,#movie{position:absolute;inset:0}.fill{width:100%;height:100%;object-fit:cover}#front{isolation:isolate}#back{z-index:-2;object-position:57% 50%}#front:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080f13b8 0,#0d121552 41%,transparent 72%),linear-gradient(0deg,#090e12a8,transparent 32%,transparent 67%,#10141414)}
+.hero{position:absolute;top:50%;left:var(--pad);transform:translateY(-41%);text-shadow:0 2px 20px #0004}
+.overline{display:flex;align-items:center;gap:19px;letter-spacing:.28em;color:var(--gold);font-size:14px}.overline:before{content:"";width:43px;height:1px;background:currentColor}
+h1{font-size:clamp(64px,7.7vw,144px);letter-spacing:.11em;font-weight:500;line-height:1.35;margin:16px 0 6px -.052em}.hero .caps{color:#fff3d6c4;letter-spacing:.35em;font-size:clamp(10px,.91vw,16px)}
+.play{margin-top:clamp(34px,7.6vh,85px);letter-spacing:.17em;gap:17px}.round{display:grid;place-items:center;border-radius:50%;border:1px solid #fff4d980;width:44px;height:44px}.play .round{width:60px;height:60px;border-color:#fbeaccca;background:#fff2d207;transition:.25s}.play svg{fill:currentColor;stroke:none;width:19px;margin-left:3px}.play:hover .round,.round:hover{background:var(--ivory);color:var(--ink);transform:scale(1.04)}.time{font:13px Georgia;letter-spacing:.07em;opacity:.73;border-left:1px solid var(--rule);padding-left:15px}
+.edge{position:absolute;bottom:clamp(26px,5.7vh,72px);left:var(--pad);right:var(--pad)}.loc{letter-spacing:.23em;font:14px var(--serif)}.loc span{color:var(--gold)}.switch{gap:12px}.indicator{margin-right:20px;font-family:var(--serif);letter-spacing:.15em;font-size:16px}.indicator em{font:italic 16px Georgia;margin-right:12px;color:var(--gold)}
+#movie{background:#050608;z-index:9;display:grid;place-items:center}video{display:block;width:100%;height:100dvh;object-fit:contain}.close{position:absolute;right:3%;top:4%;z-index:10;background:#1917118a}
+#album{background:#080d0e}#plate{object-fit:contain}#album:after,#look:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(0deg,#080a0dd9,transparent 29%,transparent 87%,#080a0d66)}.folio{z-index:2;display:flex;align-items:center;gap:24px}.folio .text{min-width:184px}.folio h2,#look h2{font-size:28px;letter-spacing:.17em}.sub{font-size:12px;letter-spacing:.12em;opacity:.77}.thumbs{display:flex;overflow:auto;gap:7px;margin:auto;scrollbar-width:none;padding:4px 0}
+.thumbs button{height:clamp(42px,4.5vw,69px);width:clamp(58px,5.2vw,93px);flex-shrink:0;opacity:.54}.thumbs button.sel,.thumbs button:hover{opacity:1}.thumbs button.sel{outline:1px solid var(--gold);outline-offset:-1px}.thumbs img{object-fit:cover;width:100%;height:100%}.arrows{display:flex;gap:10px}
+#look .edge{z-index:3}.seg{padding:5px;display:flex;align-items:center;gap:3px;border-radius:40px;background:#151915ad;border:1px solid #e8dbba48;backdrop-filter:blur(14px)}.seg button{border-radius:32px;padding:10px 21px;letter-spacing:.12em;font-size:13px}.seg button.sel{color:var(--ink);background:#f6ecd8}
+#canvasHost{position:absolute;inset:0;touch-action:none;cursor:grab}#canvasHost:active{cursor:grabbing}canvas{width:100%;height:100%;display:block;outline:none}#model{background:radial-gradient(ellipse at 58% 50%,#fff9e8 5%,#e8dfc9 82%,#dbceb2 120%);color:var(--ink)}
+body.sand #top{color:var(--ink);background:linear-gradient(#eee7d5f5,transparent)}body.sand #top button:hover{color:var(--seal)}
+.note{position:absolute;top:22%;left:var(--pad);width:245px;pointer-events:none;text-shadow:0 0 9px #f5edd5}.note h2{font-size:38px;letter-spacing:.14em;margin-bottom:13px}.note .caps{color:#954427;display:block;margin-bottom:8px}
+.note p{font-size:14px;line-height:1.95;letter-spacing:.065em}.note .sub{margin-top:14px;font:italic 16px Georgia,var(--serif);display:block}
+#model .edge{pointer-events:none}#model .edge>*{pointer-events:auto}#model .seg{background:#faf5e8e6;border-color:#b39d7e88;padding:5px;box-shadow:0 4px 14px #68503615}#model .seg button.sel{background:#843722;color:#fffae9}#model .seg button:not(.sel):hover{color:#932809}.hint{font-size:12px;letter-spacing:.13em;opacity:.85}.tools{position:absolute;right:var(--pad);bottom:17%;display:grid;gap:9px}.tools .round{color:var(--ink);background:#fcf7eade;border-color:#b29e7b8a}.tools button:hover{background:#fffaf0;color:#963822}.compass{margin:0 auto 15px;width:42px;text-align:center;font:13px Georgia;color:#8a301c;transform-origin:50% 62%}.compass svg{display:block;margin:5px auto;width:22px;height:36px}
+#model .hint{background:#f1eadace;padding:7px 12px;border-radius:5px}.loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#191811bf;color:var(--ivory);padding:14px 24px;border-radius:6px;z-index:4}
+dialog{border:0;margin:auto 0 auto auto;padding:0;background:#f6f0df;color:#322b20;width:min(524px,95vw);height:100dvh;max-height:100dvh;max-width:100vw;box-shadow:-4px 0 54px #17151135}dialog::backdrop{background:#10171978;backdrop-filter:blur(5px)}.paper{padding:50px clamp(28px,4.2vw,64px) 64px}.paper h2{font-size:32px;letter-spacing:.13em}.paper h3{margin:26px 0 10px;font-size:21px;color:#893521;font-weight:600}.paper p,.paper a{font-size:14px;line-height:1.95}.paper hr{border:0;height:1px;background:#b5a3818c;margin:24px 0}.paper .round{border-color:#766b52aa}.paper a{text-decoration:underline;text-underline-offset:3px}.paper a:hover{color:#893521}
+@media(max-width:850px){#top{height:114px;grid-template-columns:1fr auto;grid-template-rows:66px 44px}.brand{font-size:19px}.mark{width:26px;height:31px}nav{grid-area:2/1/3/3;justify-content:space-between;gap:0}nav button{font-size:13px}.meta{grid-area:1/2}.hero .caps{letter-spacing:.22em}.note{top:124px;width:min(385px,86vw);background:#f7f1e2e6;border-left:2px solid #a74c36;padding:12px 16px}.note h2{font-size:23px;margin-bottom:5px}.note p{font-size:12px;line-height:1.7}.note .caps,.note .sub{display:none}.tools{right:15px;bottom:24%;gap:6px}.tools .round{width:37px;height:37px}.edge{bottom:26px}.folio{display:grid;grid-template-columns:auto 1fr;gap:12px}.thumbs{grid-area:2/1/3/3;width:100%}.arrows{justify-self:end}.seg button{padding:9px 13px}.hint{display:none}#model .edge,#look .edge{justify-content:center}#look .edge{flex-direction:column;gap:17px}.loc{display:none}#front .edge{justify-content:flex-end}.indicator{font-size:14px}.overline{font-size:12px}.play .round{width:51px;height:51px}h1{font-size:clamp(42px,14.8vw,85px)}#back{object-position:60% center}}
+@media(max-height:500px){#top{height:66px;grid-template-columns:1fr auto 1fr;grid-template-rows:1fr}nav{grid-area:1/2;gap:16px}.meta{grid-area:1/3}.edge{bottom:12px}.hero{top:44%}.play{margin-top:15px}.note{top:75px;width:198px}.note p,.note .sub,.note .caps,.hint,.loc{display:none}.note h2{font-size:24px}.folio{display:flex}.hero h1{font-size:45px}.tools{bottom:21%}.compass{display:none}.folio h2,#look h2{font-size:20px}#look .edge{flex-direction:row;justify-content:space-between}}
+
+@media(min-width:851px) and (min-height:501px){.note{left:calc(var(--pad) - 15px);background:rgba(250,244,228,.93);border-left:2px solid #a35037;width:260px;padding:21px 22px 23px;backdrop-filter:blur(12px);box-shadow:0 6px 32px #5137150c}.note h2{font-size:32px}.note p{text-wrap:pretty}.note .sub{font-size:14px}}
+body.sand #top{background:linear-gradient(#eee7d5f9 15%,#eee7d5aa 55%,transparent)}
+body.sand .compass{text-shadow:0 0 5px #fff5d8}#look .edge,#info,nav{filter:drop-shadow(0 1px 4px #0003)}
+@media(max-width:850px){#model .seg button{padding:9px min(3vw,15px)}.hero{text-shadow:0 2px 12px #0009}.overline{color:#fff3d6}.note{max-width:calc(100vw - 48px)}}
+#journey{background:linear-gradient(180deg,#9cb6c6,#f7e2bc);user-select:none;touch-action:none}
+#journey::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0c151d59 0%,transparent 23%,transparent 74%,#0b120f87)}
+#journey>*:not(#footHost){position:absolute;z-index:2}
+#footHost{position:absolute;inset:0}
+.home-actions{margin-top:clamp(30px,7vh,82px);gap:30px}.home-actions .play{margin:0}
+.enter-walk{border-radius:40px;color:#2b241a;background:#f6ebd3;letter-spacing:.14em;font-size:15px;padding:15px 24px;gap:10px;box-shadow:0 4px 18px #0002}
+.enter-walk:hover{background:#fff9ec;color:#873324;transform:translateY(-2px)}
+#mapEnter{margin-top:20px;background:#893521;color:#fff8e8;border-radius:30px;padding:8px 18px;pointer-events:auto;font-size:13px;letter-spacing:.14em;display:inline-flex;gap:9px;align-items:center}
+#mapEnter svg{width:16px;height:16px}
+#roamTitle{top:clamp(100px,14vh,160px);left:var(--pad);pointer-events:none;text-shadow:0 2px 13px #02100fd9,0 1px 3px #0007}
+#roamTitle .caps{color:#ffdeab;font-size:11px}#landmark{font-size:clamp(29px,3.08vw,54px);letter-spacing:.17em;line-height:1.44}
+#travelStatus{display:inline-block;margin-top:7px;padding:5px 11px;font-size:12px;border-left:2px solid #dfb577;background:linear-gradient(90deg,#1619189c,#16191846);letter-spacing:.09em}
+#walkRadar{height:auto;top:clamp(100px,14vh,160px);right:var(--pad);width:clamp(127px,11.4vw,185px);aspect-ratio:1;border-radius:50%;background:#17201ec4;outline:1px solid #fff0c66e;outline-offset:4px;border:1px solid #ffe8b780;overflow:hidden;box-shadow:0 2px 12px #24180735;pointer-events:none}
+.walkDeck{bottom:clamp(22px,4vh,52px);left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:16px;white-space:nowrap}
+#itinerary{display:flex;align-items:center;gap:2px;padding:6px 9px;border-radius:44px;background:#131914d4;backdrop-filter:blur(13px);border:1px solid #e9d8b653;box-shadow:0 4px 30px #120f091f}
+#itinerary button,#stopAction{padding:11px 17px;font-size:14px;border-radius:30px;letter-spacing:.09em}
+#itinerary button small{font:italic 12px Georgia;color:#e9c896;margin-right:7px}
+#itinerary button.active{background:#f7e9cc;color:#462d1a}#itinerary button.active small{color:#90351d}
+#itinerary button.goal:not(.active){background:#92432c;color:#fff6e6}
+#stopAction{display:flex;align-items:center;gap:8px;background:#ffe8bd;color:#462c17;box-shadow:0 3px 16px #2b1c0a25}
+#stopAction:hover,#ringPano:hover{background:#fff3da}
+#walkMenu{gap:12px}
+#roamTools{right:var(--pad);bottom:clamp(112px,17vh,174px);display:grid;justify-items:end;gap:8px}
+#roamTools button,#returnWalk,#ringPano{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.09em;padding:10px 16px;border:1px solid #fffae14d;background:#131915bc;backdrop-filter:blur(12px);border-radius:30px}
+#roamTools button.on{background:#f4e5c8;color:#59361a}
+#roamTools svg,#stopAction svg{width:18px;height:18px}
+#returnWalk{position:absolute;top:119px;left:var(--pad);z-index:3}
+#ringPano{background:#fff1d9;color:#462c17;box-shadow:0 3px 16px #2b1c0a25;position:absolute;bottom:17vh;left:50%;transform:translateX(-50%)}
+#walkKeys{font-size:12px;letter-spacing:.06em;color:#fff9e7;text-shadow:0 2px 4px #120b02,0 1px 7px #100b03}
+kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:center;border:1px solid #ffffff82;border-radius:4px;padding:0 4px;background:#1313105c;margin-right:2px}
+#joystick{display:none;touch-action:none;left:var(--pad);bottom:clamp(130px,17vh,184px);width:108px;height:108px;border:1px solid #fff5d578;border-radius:50%;background:#2423164a;box-shadow:inset 0 2px 17px #17140833}
+#joystick span{display:block;width:42%;height:42%;border-radius:50%;background:#ffefd3d4;pointer-events:none;box-shadow:0 1px 6px #0002}
+#walkNotice{top:23%;padding:10px 16px;background:#131914ca;left:50%;transform:translateX(-50%);border-radius:3px;font-size:14px;letter-spacing:.11em;pointer-events:none;text-align:center}
+#walkTip{display:none;font-size:12px;text-shadow:0 1px 5px black}
+@media(pointer:coarse),(max-width:850px){#joystick{display:grid;place-items:center}#walkKeys{display:none}#walkTip{display:block}#roamTools button{font-size:12px;padding:9px 12px}#roamTools{bottom:clamp(135px,17vh,180px)}}
+@media(max-width:1100px){#itinerary button{padding:10px 12px}#itinerary button small{display:none}#top nav{gap:2.7vw}}
+@media(max-width:850px){.home-actions{gap:20px}.enter-walk{padding:14px 18px;font-size:14px}#top nav{gap:0}nav button{letter-spacing:.05em}.time{display:none}.home-actions .play{font-size:13px;gap:10px}
+ #roamTitle,#walkRadar{height:auto;top:126px}#roamTitle .caps{font-size:10px}#walkRadar{width:100px}
+ #walkMenu{flex-direction:column-reverse;gap:9px}#itinerary{padding:5px 4px;gap:0}#itinerary button{font-size:clamp(11px,3.35vw,14px);padding:9px clamp(4px,2.4vw,14px);letter-spacing:0}
+ #stopAction{padding:9px 17px;font-size:12px}.walkDeck{gap:8px;bottom:max(17px,env(safe-area-inset-bottom))}#ringPano{bottom:calc(140px + 6vh);font-size:12px;padding:9px 11px}#mapEnter{position:absolute;top:calc(100% + 11px);margin:0;left:0}#travelStatus{font-size:11px}#walkNotice{top:32%;max-width:88%;width:max-content}
+ #joystick{bottom:167px;width:84px;height:84px}#roamTools{bottom:158px}#roamTools button{padding:8px 10px}#roamTools svg{display:none}
+}
+@media(max-height:540px){#roamTitle,#walkRadar,#returnWalk{top:70px}#walkRadar{width:78px}#roamTitle .caps,#walkKeys,#walkTip{display:none}.walkDeck{bottom:10px}.home-actions{margin-top:16px}.enter-walk{padding:11px 16px}#roamTools{bottom:70px;gap:3px}#roamTools button{padding:6px 10px}#joystick{bottom:65px}#walkMenu{flex-direction:row}#ringPano{bottom:72px}#travelStatus{padding:3px 7px}#top nav{gap:12px}#top nav button{font-size:12px}}
+@media(min-width:851px) and (min-height:535px){#ringPano{bottom:auto;top:calc(clamp(100px,14vh,160px) + 140px);left:var(--pad);transform:none;background:#fff1d9e8}}
+@media(max-width:850px) and (min-height:541px){#ringPano{bottom:auto;top:230px;left:var(--pad);transform:none}#itinerary button{padding:9px 2.14vw}}
+@media(max-height:540px){.walkDeck{bottom:9px}#itinerary{padding:4px}#itinerary button,#stopAction{font-size:12px;padding:8px 12px}#ringPano{top:145px;left:var(--pad);bottom:auto;transform:none}}
+</style>
+<body>
+<svg style="position:absolute;width:0;height:0"><defs>
+<symbol id="steps" viewBox="0 0 24 24"><circle cx="13.3" cy="4" r="1.8"/><path d="m4 12 3-4 5-.8 3 4.4 4 1M12 7l-2 7 4 2 2 6M10 14l-2 4-4 3"/></symbol><symbol id="arr" viewBox="0 0 24 24"><path d="M2 12H21M14 5L21 12 14 19"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></symbol>
+</defs></svg>
+<header id="top">
+<button class="brand row" data-nav="front" aria-label="回到首页"><span class="mark"><svg viewBox="0 0 30 34" aria-hidden="true"><rect x="1" y="1" width="28" height="32" rx="2"/><path d="M6 6h18M6 10h18M5 14h20M15 4v8L6 21m10-8 8 8M10 21h10M7 25h16M15 17v12M6 29l6-4m6 0 6 4"/></svg></span>秦始皇陵</button>
+<nav><button data-nav="front" class="active">序章</button><button data-nav="journey">步行游览</button><button data-nav="model">三维沙盘</button><button data-nav="look">全景漫游</button><button data-nav="album">影像集</button></nav>
+<button id="info" class="meta row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>复原考据</button></header>
+<main>
+<section id="front">
+<img id="back" class="fill" alt="骊山北麓的秦始皇陵园">
+<div class="hero"><p class="overline">秦始皇帝陵园 · 地表推想复原</p>
+<h1>骊山初照</h1><p class="caps">MOUNT LI AT FIRST LIGHT</p>
+<div class="home-actions row"><button class="enter-walk row" data-nav="journey"><svg><use href="#steps"/></svg>步行入陵</button><button class="play row" id="play"><span class="round"><svg viewBox="0 0 24 24"><path d="M4 2v20L22 12Z"/></svg></span>播放短片 <span class="time">00:36</span></button></div></div>
+<div class="edge spread"><p class="loc"><span>陕西 · 临潼</span>　　34°22′54″ N　109°15′14″ E</p><div class="switch row"><span class="indicator" id="heroNum"></span><button class="round prev" aria-label="上一幅"><svg style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="round next" aria-label="下一幅"><svg><use href="#arr"/></svg></button></div></div>
+</section>
+<section id="movie" hidden><video id="film" controls playsinline preload="none"></video><button id="leave" class="round close" aria-label="关闭影片"><svg><use href="#x"/></svg></button></section>
+<section id="journey" hidden>
+<div id="footHost"></div>
+<div id="roamTitle"><span class="caps" id="walkNumber">01　/　06</span><h2 id="landmark">外东门</h2><span id="travelStatus">选择地点，人物将沿路前往</span></div>
+<canvas id="walkRadar" width="340" height="340" aria-label="当前位置与导览路线"></canvas>
+<div id="walkNotice" role="status" hidden></div>
+<div id="joystick" aria-label="拖动摇杆行走"><span></span></div>
+<div id="roamTools">
+<button id="first" title="V 切换视角"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>第一人称</span></button>
+<button id="fast" title="Shift 加速"><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6M13 6l6 6-6 6"/></svg>疾行</button>
+<button id="goStart" title="返回外东门起点"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>回起点</button>
+</div>
+<button id="ringPano" hidden></button>
+<div class="walkDeck">
+<div class="row" id="walkMenu"><div id="itinerary" aria-label="自动步行目的地"></div><button id="stopAction"></button></div>
+<div id="walkKeys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走动　　 拖动看四周　　 <kbd>Shift</kbd> 疾行　　 <kbd>V</kbd> 切视角　　 <kbd>空格</kbd> 启停导览</div>
+<div id="walkTip">左侧摇杆走动　·　拖动画面环视　·　点地名自动前往</div>
+</div>
+</section>
+<section id="model" hidden>
+<div id="sandHost"></div>
+<div class="note"><span class="caps" id="chapter"></span><h2 id="focus"></h2><p id="story"></p><span class="sub" id="measure"></span><button id="mapEnter"><svg><use href="#steps"/></svg>从这里起步</button></div>
+<div class="tools"><div class="compass" id="north">N<svg viewBox="0 0 24 44"><path fill="currentColor" d="M12 1L5 22H19Z"/><path d="M12 43L5 22H19Z"/></svg></div>
+<button id="plus" class="round" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12H19M12 5V19"/></svg></button><button id="minus" class="round" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button><button id="reset" class="round" aria-label="复位" title="复位"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button></div>
+<div class="edge spread"><div class="seg" id="places"><button>全陵</button><button>封土</button><button>东阙</button><button>寝殿</button><button>北区</button></div><div class="hint">拖动旋转　·　滚轮缩放　·　右键平移</div></div>
+</section>
+<section id="look" hidden><div id="panoHost"></div><button id="returnWalk" data-nav="journey">←　返回步行</button>
+<div class="edge spread"><div><h2 id="pName"></h2><span class="sub">360°　拖动环视 · 双击复位</span></div><div class="seg" id="panos"><button>东阙之间</button><button>寝殿前庭</button></div></div>
+</section>
+<section id="album" hidden><img id="plate" class="fill" alt="">
+<div class="folio edge"><div class="text"><h2 id="cap"></h2><p class="sub" id="caption"></p></div><div class="thumbs" id="thumblist"></div><div class="arrows"><button class="round prev" aria-label="上一幅"><svg style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="round next" aria-label="下一幅"><svg><use href="#arr"/></svg></button></div></div>
+</section>
+<div id="loading" class="loading" hidden>正在展开场景…</div>
+</main>
+<dialog id="sources"><div class="paper">
+<div class="spread"><h2>复原考据</h2><button class="round" id="dismiss" aria-label="关闭"><svg><use href="#x"/></svg></button></div><hr>
+<p>骊山在南，渭河在北。秦始皇帝陵园里，封土占据内城南部，寝殿和成组院落聚在西北。沿东门入陵，可以从两个阙台之间望见封土。</p>
+<h3>一　平面与方位</h3>
+<p>沙盘以封土中心为原点，按米建模。外城约 974 × 2187 米，内城约 580 × 1355 米。城门、横墙和主要院落依据公开图件估位，城内坡面经简化处理。远山取自临潼一带的现代高程数据。</p>
+<h3>二　封土的尺度</h3>
+<p>模型参照现存封土约 345 × 350 米、高约 52.5 米这一组数据。秦代初建范围和高度存在不同研究意见。坡面的分级、植被疏密是对“树草木以象山”的视觉推想。</p>
+<h3>三　哪些是推想</h3>
+<p>屋顶、檐高、门扇、彩绘、旗帜、路面与秋景均为艺术推演。门址的考古信息主要来自基址。未发掘的地宫和陵园外的兵马俑坑不在本次地表复原范围内。步行游览沿用沙盘地形，东门、母阙和寝殿近景采用精细模型。人物及衣饰为创作。行至三出阙或寝殿可切入固定机位全景，退出后可从原处继续行走。</p>
+<hr><h3>资料与制作</h3><p id="refs"></p>
+<p style="margin-top:20px">《骊山初照》· 36 秒<br>Blender / Cycles 生成影像。配乐《骊山·霁》以合成音色拟琴、箫和钟声。网页按需加载 720p 影片。</p><p style="margin-top:16px;font-size:12px">地形数据取自 Mapzen Terrain Tiles，经过裁切、重采样与局部整平。SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.</p>
+</div></dialog>
+<script src="app.js"></script></body></html>
