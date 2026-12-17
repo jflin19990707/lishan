@@ -1,3 +1,5 @@
+import {stonework} from './stonework.js'
+import {oilStand} from './oilStand.js'
 import {tiledRoofs} from './roofs.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {companionLight} from './lightControls.js'
@@ -18,7 +20,7 @@ export function buildTomb(asset,unpack){
  let seed=212
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  scene.background=new T.Color(0x101b27)
- scene.fog=new T.FogExp2(0x213140,.019)
+ scene.fog=new T.FogExp2(0x192a3a,.016)
  const batches=new Map(),forms=new Map(),helper=new T.Object3D()
  function add(g,m,x,y,z,a=1,b=1,c=1,r=0,rz=0,rx=0){
    if(!batches.has(m))batches.set(m,new Map())
@@ -72,21 +74,6 @@ export function buildTomb(asset,unpack){
  const copper=material(0x968464,{},'bronze'),obsidian=material(0x211f20,{},'wood')
  const trim=material(0xe8d3b6,{map:meander,metalness:.29})
  const coal=material(0x242424,{},'stone'),sides=[-1,1]
- const wick=new T.MeshBasicMaterial({color:new T.Color(8,3.25,.46)})
- const flicker={value:0}
- wick.onBeforeCompile=shader=>{
-   shader.uniforms.clock=flicker
-   shader.vertexShader='uniform float clock; varying float tip;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-     tip=position.y*3.97;
-     float phase=dot(instanceMatrix[3].xz,vec2(6.21,15.77));
-     transformed.x+=tip*tip*(.027*sin(4.7*clock+phase)+.011*sin(10.6*clock+phase));
-     transformed.y*=1.+tip*.078*sin(9.54*clock+phase);
-   `)
-   shader.fragmentShader='varying float tip;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-     outgoingLight*=mix(vec3(1.72,2.01,3.3),vec3(.41,.19,.02),tip);
-     #include <opaque_fragment>
-   `)
- }
  // A soft penumbra at each known support. These complement view-dependent
  // occlusion where the support is hidden behind the vessel or lamp.
  const pool=paint(128,128,g=>{
@@ -97,19 +84,19 @@ export function buildTomb(asset,unpack){
  const darken=new T.MeshBasicMaterial({map:pool,transparent:true,depthWrite:false,fog:false,opacity:.78})
  const patch=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  function contact(x,y,z,d){add(patch,darken,x,y,z,d,1,d)}
- const beam=new T.DirectionalLight(0xffe7cc,.8)
+ const beam=new T.DirectionalLight(0xffe7cc,.27)
  beam.position.set(-10,29,14);beam.castShadow=true
  beam.shadow.mapSize.setScalar(innerWidth<720?1024:2048)
  Object.assign(beam.shadow.camera,{left:-27,right:27,top:38,bottom:-38,near:.5,far:72})
  beam.shadow.camera.updateProjectionMatrix()
  beam.shadow.bias=-.00024;beam.shadow.normalBias=.021
- scene.add(beam,new T.HemisphereLight(0xb9d6fa,0xc38a63,.84))
+ scene.add(beam,new T.HemisphereLight(0xb9d6fa,0xc38a63,.39))
  function spot(x,y,z,c,intensity,d){
    let l=new T.PointLight(c,intensity,d,1.72);l.position.set(x,y,z);scene.add(l)
  }
- spot(-2.7,8.8,4,0xffd495,73,20);spot(3.9,7.3,-5.2,0xffc184,54,20)
- spot(0,11,18,0x90b3d1,81,28);spot(0,11,-18,0x90b3d1,81,28)
- box(floor,0,-.19,0,50,.36,80)
+ spot(-2.7,8.8,4,0xffd495,57,20);spot(3.9,7.3,-5.2,0xffc184,36,20)
+ spot(0,11,18,0x90b3d1,54,28);spot(0,11,-18,0x90b3d1,54,28)
+ const {footing,socle}=stonework({add,box,material,floor,ash,copper,gold,black,red,coal})
  const wallZ=[-36,-28,-20,-12,-4,4,12,20,28,36]
  for(let s of sides){
    box(ash,s*25.35,7.4,0,.75,15,80);box(ash,0,7.4,40.3*s,50,15,.65)
@@ -126,8 +113,8 @@ export function buildTomb(asset,unpack){
      for(let y of [1.1,3.1,7,10.9])box(gold,x,y,s*39.52,4,.09,.16)
    }
    for(let z of [-32,-24,-16,-8,0,8,16,24,32]){
-     const x=13.95*s
-     contact(x,-.004,z,5.03);tube(ash,x,.27,z,1.14,1.31,.56,8);tube(black,x,.84,z,.94,1.03,.69,12)
+     const x=14.48*s
+     footing(x,z);contact(x,.0001,z,5.03);tube(ash,x,.27,z,1.103,1.185,.56,8);tube(black,x,.84,z,.94,1.03,.69,12)
      tube(red,x,6.05,z,.61,.79,9.99,36)
      for(const [y,r,h] of [[.51,1.18,.09],[.62,1.08,.1],[.77,1.027,.055],[1.035,.957,.041],[1.24,.902,.043],[2.58,.854,.032],[8.91,.74,.053],[10.48,.755,.2]]){
        tube(y<.67?ash:y===.77?copper:black,x,y,z,r,r+.014,h,32)
@@ -150,28 +137,12 @@ export function buildTomb(asset,unpack){
    box(black,19.15*s,13.91,0,11.75,1.6,80)
    for(let y of [13.65,14.55])box(gold,13.31*s,y,0,.12,.105,80)
    for(let z=-39;z<40;z+=2)box(ash,19.3*s,12.94,z,11.1,.35,.38)
-   for(const a of [2.1,2.33,2.64])box(a===2.33?red:gold,s*a,.008,0,a===2.33?.33:.04,.025,79)
+   for(const a of [2.1,2.33,2.64])box(a===2.33?red:gold,s*a,-.01,0,a===2.33?.33:.04,.020,79)
  }
  makeFirmament(scene,{material,paint,add,box,tube,bead,black,red,gold,copper,trim})
  const halo=paint(128,128,g=>{let gr=g.createRadialGradient(64,64,0,64,64,64);for(let [p,c] of [[0,'#ffefba'],[.04,'#ffce6eeb'],[.17,'#ff981150'],[.48,'#ed65061c'],[1,'#fe620000']])gr.addColorStop(p,c);g.fillStyle=gr;g.fillRect(0,0,128,128)})
  const embers=[]
- const spun=new T.LatheGeometry([[.002,0],[.258,0],[.266,.025],[.263,.045],[.202,.056],[.198,.08],[.145,.092],[.086,.164],[.056,.196],[.052,.27],[.034,.63],[.052,.735],[.106,.8],[.151,.836],[.235,.865],[.271,.91],[.288,.982],[.303,1.01],[.301,1.033],[.277,1.042],[.245,.953],[.156,.925],[.001,.915]].map(v=>new T.Vector2(...v)),32)
- const rim=new T.TorusGeometry(1,.033,7,36)
- const fire=new T.LatheGeometry([[.001,0],[.026,.02],[.041,.054],[.036,.11],[.018,.16],[.011,.194],[.001,.252]].map(v=>new T.Vector2(...v)),12)
- const vertices=fire.attributes.position
- for(let i=0;i<vertices.count;i++)vertices.setX(i,vertices.getX(i)+.027*Math.pow(vertices.getY(i)*4,2))
-
- function lamp(x,z,y=0,h=1){
-   add(spun,copper,x,y,z,h,h,h)
-   contact(x,y+.024,z,1.08*h)
-   for(const [radius,j] of [[.256,.046],[.092,.162],[.071,.259],[.066,.686],[.235,.875],[.3,1.028]]){
-     const r=radius*h;add(rim,gold,x,y+h*j,z,r,r,r,0,0,PI/2)
-   }
-   tube(obsidian,x,y+.958*h,z,.242*h,.23*h,.018*h)
-   tube(coal,x,y+1.002*h,z,.014*h,.02*h,.089*h)
-   add(fire,wick,x,y+1.026*h,z,h,h,h,x*.6+z)
-   embers.push([x,y+1.125*h,z,h*2.75])
- }
+ const {lamp,wick,flicker}=oilStand({paint,material,add,contact,coal,gold,embers})
  for(let s of sides){
    for(let z=-36;z<=36;z+=4)if(abs(z)>=12)lamp(2.46*s,z)
    for(let z=-32;z<=32;z+=8)lamp(s*12.58,z,0,1.96)
@@ -266,12 +237,13 @@ export function buildTomb(asset,unpack){
  box(trim,0,5.38,-36.24,6.41,.57,1.84);box(black,0,5.85,-36.22,7.15,.51,2.14)
  // The outer case opens only as an interpretive cutaway. No body is represented.
  const cover=makeCasket(scene,{box,tube,add,bead,material,paint,ash,trim,black,red,obsidian,gold,jade,copper,coal})
- const relief=createRelief(scene,{box,ash,gold,black})
+ const relief=createRelief(scene,{box,ash,gold,black,field})
  const {bridge}=relief
  // Side galleries and scale models of palaces.
  for(let s of sides){
    for(let z of [-30,-24,24,30]){
      const x=s*8.5
+     socle(x,z)
      box(ash,x,.46,z,8.44,.92,5.34);box(trim,x,.91,z,8.51,.28,5.4);box(black,x,1.048,z,8.55,.063,5.44)
      for(let j of [-1,0,1]){
        let cx=x+j*2.76
@@ -287,13 +259,13 @@ export function buildTomb(asset,unpack){
          for(let side of sides){
            for(let k=-2;k<=2;k++){
              box(black,cx+side*.85,y+.42,z+k*.47,.055,.53,.42)
-             for(let j=-2;j<=2;j++)box(copper,cx+side*.89,y+.49,z+k*.47+j*.074,.028,.39,.023)
+             for(let j=-2;j<=2;j++)box(j===0?copper:red,cx+side*.89,y+.49,z+k*.47+j*.074,.028,.39,.023)
            }
            box(trim,cx+side*1.07,y+.73,z,.085,.145,3.51)
            for(let k=-4;k<=4;k++)box(red,cx+side*1.255,y+.041,z+k*.39,.08,.215,.082)
-           box(gold,cx+side*1.255,y+.164,z,.08,.056,3.46)
+           joinery(copper,cx+side*1.255,y+.164,z,.08,.056,3.46,.008)
          }
-         for(let side of sides)for(let k=-2;k<=2;k++)tube(gold,cx+side*1.05,y+.39,z+k*.78,.056,.056,.89,8)
+         for(let side of sides)for(let k=-2;k<=2;k++)tube(red,cx+side*1.05,y+.39,z+k*.78,.056,.056,.89,8)
          roof(cx,y+.814,z)
        }
      }
@@ -303,7 +275,7 @@ export function buildTomb(asset,unpack){
  const boss=new T.SphereGeometry(1,8,6)
  const foot=new T.LatheGeometry([[.001,0],[.062,0],[.067,.016],[.057,.061],[.065,.229],[.078,.26],[.088,.316],[.093,.336],[.094,.383],[.002,.398]].map(v=>new T.Vector2(...v)),14)
  const bowl=new T.LatheGeometry([[.001,.07],[.22,.082],[.363,.13],[.47,.285],[.49,.52],[.525,.57],[.535,.64],[.47,.64],[.442,.53],[.41,.29],[.29,.185],[.001,.15]].map(a=>new T.Vector2(...a)),40)
- spot(17,3.8,1.7,0xffe4b4,61,9);spot(-17,3.8,1.7,0xffe4b4,61,9)
+ spot(17,3.8,1.7,0xffe4b4,48,9);spot(-17,3.8,1.7,0xffe4b4,48,9)
  for(let s of sides)for(let z of [-30,-20,-10,0,10,20,30]){
    const x=s*19.11
    joinery(black,x,.31,z,2.32,.62,7.1);box(trim,x,.63,z,2.4,.17,7.22);joinery(black,x,.746,z,2.44,.072,7.32)
@@ -357,10 +329,10 @@ export function buildTomb(asset,unpack){
    }
  }
  addOfficials(scene,placements,material(0xc8c1b7,{vertexColors:true,side:T.DoubleSide},'clay'))
- spot(.8,4.3,25,0xffe4b0,21,10);spot(-2.35,5.9,-31,0xffce8c,69,15)
- spot(.76,5.34,7.44,0xffdda1,15,9)
+ spot(.8,4.3,25,0xffe4b0,5.5,10);spot(-2.35,5.9,-31,0xffce8c,33,15)
+ spot(.76,5.34,7.44,0xffdda1,11,9)
  // Instanced flames and camera-facing light falloff.
- const sparks=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:halo,opacity:.52,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}),embers.length)
+ const sparks=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:halo,opacity:.33,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}),embers.length)
  sparks.frustumCulled=false;scene.add(sparks)
  for(const [m,forms] of batches)for(const [g,transforms] of forms){
    let mesh=new T.InstancedMesh(g,m,transforms.length);transforms.forEach((v,i)=>mesh.setMatrixAt(i,v))
@@ -391,11 +363,12 @@ export function buildTomb(asset,unpack){
    if(x>3.95&&x<13.06&&z>20.99&&z<33.08)return false
    if(x>17.56&&x<20.66&&z<34&&abs((z+5)%10-5)<3.96)return false
    if((x<6.07&&z<7.42||x<2.58&&z<10.55)&&!(x<=2.03&&z>=5.1||x<=3.57&&z<=5.98))return false
-   if(Math.hypot(x-13.95,(z+4)%8-4)<1.47&&z<35||Math.hypot(x-12.58,(z+4)%8-4)<.79&&z<35)return false
+   if(Math.hypot(x-14.48,(z+4)%8-4)<1.47&&z<35||Math.hypot(x-12.58,(z+4)%8-4)<.79&&z<35)return false
    if(z>10&&Math.hypot(x-2.46,(z+2)%4-2)<.33)return false
    return !(z>2&&Math.hypot(x-22.9,z%8-4)<.69)
  }
  if(!asset)return {scene,embers}
+ field.lamps.set(embers,cover)
  const draw=chamberLens(scene,Promise.all([loaded,field.ready]),relief,field)
  const carry=companionLight(scene,field.settings,beam)
  function render(renderer,camera){carry(renderer,camera);draw(renderer,camera)}

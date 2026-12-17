@@ -47,28 +47,28 @@ footer{gap:18px}
 <div id="bar"></div>
 <input aria-label="左右拖动对比，向左显示更多新版" type="range" min="0" max="100" value="42">
 </figure>
-<footer><div><div id="note" aria-live="polite"></div><div id="help">左右拖动查看同机位实机截图。主墓室布局与陈设为文献推想。</div></div>
+<footer><div><div id="note" aria-live="polite"></div><div id="help">左右拖动比较同机位实机截图。进入主室后点「近看」查看细节。布局与陈设为文献推想。</div></div>
 <div id="switch">左侧画面<div><button data-prefix="before">初版</button><button data-prefix="prior" aria-pressed="true">上一版</button></div></div>
 </footer>
 </main>
 <script>
 const items=[
  [1,'俯瞰','overview','看光线沿椁盖的漆面铺开，比较两侧山河的亮度和层次。'],
- [0,'入室','','从石面反光和柱脚阴影，看两列灯火照亮甬道。'],
+ [0,'入室','','沿着地面看灯影。石板的接缝、缺角和高低差会打断反光。'],
  [5,'星象','6','仰看八角藻井的层层木构，北斗、日月和云纹有各自的高度。'],
  [2,'水银江海','3','水银倒映藻井和朱柱，岩石沿岸有湿润的暗边。'],
- [3,'外椁','4','灯座在漆台上留下倒影，走近可看铜铺首与环扣。'],
+ [3,'外椁','4','比较漆面上的灯影和铺首的金属光泽，近看可见衔环的投影。'],
  [4,'棺椁剖视','cutaway','移去椁盖，对比内棺边沿、织锦与玉饰间的明暗。'],
- [6,'百官','7','观察文官俑的面部、发冠和衣褶，比较陶土表面的斑驳彩绘。'],
+ [6,'百官','7','看灯盘下的阴影和背光一侧的衣褶，近看可辨陶胎和残彩。'],
  [7,'水禽','8','观察青铜水禽的颈部、羽翼和背光一面的金属反射。'],
  [8,'宫观','9','近看殿阁的坡面、瓦垄和屋脊，以及檐下的暗部细节。'],
  [9,'羡门','10','门阙屋脊和铺首在远处受光，门前可见石面倒影。'],
  [10,'礼器','11','观察铜鼎的斑驳光泽和案面的反射。'],
- [11,'灯烛','12','看灯火如何照亮灯盘和山石，底座仍留在暗处。']
+ [11,'灯烛','12','比较灯盘下方的投影和灯芯旁的亮边，近看可见油面与卷纹。']
 ]
 const $=s=>document.querySelector(s),nav=$('nav'),control=$('input')
 let selection=0,baseline='prior'
-function photo(file){return file+'?v=4'}
+function photo(file){return file+'?v=5'}
 function show(i){
  selection=i
  const [n,title,part,caption]=items[i]

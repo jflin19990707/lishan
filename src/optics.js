@@ -1,5 +1,6 @@
 import {atmosphereShader} from './scattering.js'
 import * as T from 'three'
+import {localReflections} from './reflectionBays.js'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
 const vertexShader=`
@@ -20,8 +21,12 @@ const haloShader=`
    c+=texture2D(color,vUv+vec2(-stepSize.x,stepSize.y)).rgb;
    c+=texture2D(color,vUv+vec2(stepSize.x,-stepSize.y)).rgb;
    c*=.125;
-   if(threshold)c*=smoothstep(.45,1.7,max(c.r,max(c.g,c.b)));
-   gl_FragColor=vec4(min(c,vec3(9.)),1.);
+   if(threshold){
+      // A smooth shoulder preserves the colour of a very bright wick.
+      float peak=max(c.r,max(c.g,c.b));
+      c*=smoothstep(.59,1.98,peak)/(1.+max(0.,peak-2.8)*.092);
+   }
+   gl_FragColor=vec4(c,1.);
  }`
 
 const contactShader=`
@@ -36,30 +41,33 @@ const contactShader=`
  }
  // Reconstruct a foreground normal from the more continuous side of each
  // depth discontinuity. Sample a spiral with a radius in view-space metres.
- float occlusion(vec3 p,float noise){
-   vec3 a=positionAt(vUv+vec2(texel.x,0.))-p;
-   vec3 b=p-positionAt(vUv-vec2(texel.x,0.));
-   vec3 c=positionAt(vUv+vec2(0.,texel.y))-p;
-   vec3 d=p-positionAt(vUv-vec2(0.,texel.y));
+ float occlusion(vec2 uv,vec3 p,float noise){
+   vec3 a=positionAt(uv+vec2(texel.x,0.))-p;
+   vec3 b=p-positionAt(uv-vec2(texel.x,0.));
+   vec3 c=positionAt(uv+vec2(0.,texel.y))-p;
+   vec3 d=p-positionAt(uv-vec2(0.,texel.y));
    vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
    vec2 dir=vec2(cos(noise*6.283),sin(noise*6.283));
-   vec2 reach=.5/projection*min(.29,.78/-p.z);
-   float sum=0.;
+   // More taps close to folds and small objects, less distant darkening.
+   vec2 reach=.5/projection*min(.31,.63/-p.z);
+   float sum=0.,nearby=0.;
    for(int i=0;i<SAMPLES;i++){
      float r=(float(i)+.52)/float(SAMPLES);
      vec2 delta=dir*(reach*r*r+texel*1.25);
-     vec3 q=positionAt(vUv+floor(delta/texel+.5)*texel)-p;
+     vec3 q=positionAt(uv+floor(delta/texel+.5)*texel)-p;
      float len2=dot(q,q);
-     float above=max(0.,(dot(N,q)-.003)*inversesqrt(.00001+len2)-.061);
-     sum+=above*(1.-smoothstep(.0,.91,len2));
+     float above=max(0.,(dot(N,q)-.0019)*inversesqrt(.000004+len2)-.076);
+     sum+=above*(1.-smoothstep(.0,.50,len2));
+     nearby+=above*max(0.,1.-len2*48.);
      dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
    }
-   return max(.29,exp(-5.6*sum/float(SAMPLES)));
+   return max(.23,exp(-(4.6*sum+3.6*nearby)/float(SAMPLES)));
  }
  void main(){
-   vec3 p=positionAt(vUv);
+   vec2 uv=(floor(vUv/texel)+.5)*texel;
+   vec3 p=positionAt(uv);
    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+seed);
-   gl_FragColor=vec4(occlusion(p,noise),-p.z,0.,1.);
+   gl_FragColor=vec4(occlusion(uv,p,noise),-p.z,0.,1.);
  }`
 
 // Bilateral upsampling suppresses noise without bleeding shadow across edges.
@@ -68,7 +76,76 @@ const resolveShader=`
  uniform sampler2D color,distances,glow,glowWide,contacts,airLight;
  uniform sampler2D history;
  uniform float memory;
- uniform vec2 clipPlanes;
+ uniform vec2 clipPlanes,projection,texel;
+ uniform mat4 toPrevious;
+ uniform bool moving,torch;
+ const vec3 weightsRGB=vec3(.2126,.7152,.0722);
+
+ // History alpha stores axial depth in metres. Test the four neighbours
+ // separately so a foreground silhouette cannot bleed into newly exposed
+ // surfaces when the camera passes a lamp, a robe or the edge of the lid.
+ vec3 validHistory(vec2 uv,float z,out float weight){
+   vec2 at=uv/texel-.5;
+   vec2 f=fract(at);
+   ivec2 size=textureSize(history,0),lo=ivec2(floor(at));
+   float band=.004+.009*z;
+   vec3 sum=vec3(0.);
+   weight=0.;
+   for(int y=0;y<2;y++)for(int x=0;x<2;x++){
+      ivec2 ij=clamp(lo+ivec2(x,y),ivec2(0),size-1);
+      vec4 tap=texelFetch(history,ij,0);
+      float w=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y);
+      w*=1.-smoothstep(.28*band,band,abs(tap.w-z));
+      sum+=w*tap.rgb;weight+=w;
+   }
+   return sum/max(.0001,weight);
+ }
+
+ vec3 temporal(vec3 c,vec3 source,vec3 transfer,float z){
+   if(memory<.01)return c;
+   vec3 old;
+   float keep=memory;
+   if(moving){
+     // Match pixel centres on the two unjittered projections. A subpixel
+     // projection shift is a fresh sample of this pixel, not eye motion.
+     vec3 p=vec3((2.*vUv-1.)*projection,-1.)*z;
+     vec4 prev=toPrevious*vec4(p,1.);
+     if(prev.w<=clipPlanes.x)return c;
+     vec2 uv=.5+.5*prev.xy/prev.w;
+     if(any(greaterThan(abs(uv-.5),vec2(.5))))return c;
+     float valid;
+     old=validHistory(uv,prev.w,valid);
+     if(valid<.06)return c;
+     float pixels=length((uv-vUv)/texel);
+     keep*=smoothstep(.06,.83,valid)*(1.-.65*smoothstep(3.,78.,pixels));
+     if(torch)keep*=.83;
+
+     // Bound history by the current cross-shaped neighbourhood, using
+     // a common local scattering offset. Clip along the colour difference
+     // to prevent turning red and gold edges into coloured fringes.
+     vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
+     vec3 a=texture2D(color,vUv-dx).rgb,b=texture2D(color,vUv+dx).rgb;
+     vec3 d=texture2D(color,vUv-dy).rgb,e=texture2D(color,vUv+dy).rgb;
+     vec3 lo=min(min(a,b),min(d,e)),hi=max(max(a,b),max(d,e));
+     vec3 rel=old-c;
+     vec3 margin=.0018+.058*c;
+     vec3 limit=margin+max(vec3(0.),mix(source-lo,hi-source,step(0.,rel)))*transfer;
+     vec3 excess=abs(rel)/limit;
+     float reject=max(excess.r,max(excess.g,excess.b));
+     old=c+rel/max(1.,reject);
+     keep*=1.-.77*smoothstep(1.,4.,reject);
+   }else{
+     vec4 h=texture2D(history,vUv);
+     old=h.rgb;
+     keep*=1.-.67*smoothstep(.005+.009*z,.02+.03*z,abs(h.a-z));
+   }
+   // Keep flickering wicks, water glints and moving shadows responsive.
+   float light=max(dot(c,weightsRGB),dot(old,weightsRGB));
+   float change=abs(dot(old-c,weightsRGB))/(.014+light);
+   keep*=1.-.76*smoothstep(.64,2.45,light);
+   keep*=1.-.71*smoothstep(.26,.8,change);
+   return mix(c,old,keep);
+ }
  void main(){
    float d=texture2D(distances,vUv).r;
    float z=clipPlanes.x*clipPlanes.y/mix(clipPlanes.y,clipPlanes.x,d);
@@ -82,37 +159,49 @@ const resolveShader=`
      vec2 sampleAO=texture2D(contacts,uv).rg;
      vec4 atmosphere=texture2D(airLight,uv);
      vec2 offset=(uv-vUv)*size;
-     float dz=(z-sampleAO.g)/(.028+.013*z);
-     float w=1./(1.+dot(offset,offset)+dz*dz);
+     float dz=(z-sampleAO.g)/(.012+.009*z);
+     float w=1./(1.+1.72*dot(offset,offset)+dz*dz);
      weights+=w;total+=w*sampleAO.r;
      float edge=(z-atmosphere.a)/(.026+.033*z);
      float weight=1./(1.+1.6*dot(offset,offset)+edge*edge);
      reflected+=weight*atmosphere.rgb;norm+=weight;
    }
    float ao=total/weights;
-   vec3 c=texture2D(color,vUv).rgb;
-   c+=reflected/norm;
-   c*=mix(ao,1.,smoothstep(.84,3.,max(c.r,c.g)));
-   c+=.133*texture2D(glow,vUv).rgb+.207*texture2D(glowWide,vUv).rgb;
+   vec3 source=texture2D(color,vUv).rgb;
+   vec3 c=source+reflected/norm;
+   float visibility=mix(ao,1.,smoothstep(.84,3.,max(c.r,c.g)));
+   c*=visibility;
+   c+=.106*texture2D(glow,vUv).rgb+.126*texture2D(glowWide,vUv).rgb;
    // A mild cool toe retains detail in the black lacquer and unlit aisles.
-   float energy=dot(c,vec3(.2126,.7152,.0722));
-   c=mix(vec3(energy),c,.88);
-   c*=mix(vec3(.78,.975,1.18),vec3(1.,.99,.992),smoothstep(.0,.38,energy));
+   float energy=dot(c,weightsRGB);
+   c=mix(vec3(energy),c,.915);
    vec2 q=2.*vUv-1.;
-   c*=1.-.205*smoothstep(.12,1.82,dot(q,q));
-   // Temporal filtering for a stationary eye. Fire remains responsive.
-   if(memory>.01){
-     vec3 h=texture2D(history,vUv).rgb;
-     float light=max(max(c.r,c.g),max(h.r,h.g));
-     float keep=mix(memory,.2,smoothstep(.76,2.7,light));
-     c=mix(c,h,keep);
-   }
-   gl_FragColor=vec4(c,1.);
+   vec3 grade=mix(vec3(.79,.97,1.16),vec3(1.,.99,.992),smoothstep(.0,.38,energy));
+   grade*=1.-.182*smoothstep(.12,1.82,dot(q,q));
+   gl_FragColor=vec4(temporal(c*grade,source,visibility*grade,z),z);
  }`
 const outputShader=`
  varying vec2 vUv;
  uniform sampler2D image;
- uniform float clarity;
+ uniform float clarity,focus;
+ // Depth aware iris for inspection views only. Protect the whole subject
+ // and let distant points spread without pulling sharp edges into them.
+ vec3 iris(vec3 c,vec2 pixel){
+   float d=texture2D(image,vUv).a;
+   float separation=1.-focus/max(.001,d);
+   float radius=smoothstep(.22,.87,separation)*min(5.6,.0062/pixel.y);
+   if(radius<.49)return c;
+   vec3 sum=c;float n=1.;
+   vec2 direction=vec2(.81,.586);
+   for(int i=0;i<16;i++){
+     vec2 offset=pixel*direction*radius*sqrt((float(i)+.7)/16.);
+     vec4 tap=texture2D(image,vUv+offset);
+     float w=smoothstep(.1,.31,1.-focus/max(tap.a,.001));
+     sum+=tap.rgb*w;n+=w;
+     direction=mat2(-.73737,-.67549,.67549,-.73737)*direction;
+   }
+   return sum/n;
+ }
  void main(){
     vec3 c=texture2D(image,vUv).rgb;
     // Restore small-scale contrast after temporal sampling without
@@ -122,6 +211,10 @@ const outputShader=`
     vec3 blur=.25*(texture2D(image,vUv+x).rgb+texture2D(image,vUv-x).rgb+
                    texture2D(image,vUv+y).rgb+texture2D(image,vUv-y).rgb);
     c+=clarity*clamp(c-blur,-.29*c,.28*c);
+    if(focus>0.)c=iris(c,stepSize);
+    // Retain detail around hot metal before the final ACES transform.
+    float shoulder=max(0.,max(c.r,max(c.g,c.b))-1.1);
+    c/=1.+.088*shoulder;
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -135,10 +228,11 @@ function createPasses(lightweight,field){
  const airLight=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
  let previous=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
  let next=previous.clone()
- const output={image:{value:null},clarity:{value:.2}}
+ const output={image:{value:null},clarity:{value:.2},focus:{value:0}}
  const display=new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader:outputShader,uniforms:output,depthTest:false,depthWrite:false}))
- const lastPose=new T.Matrix4(),rest=new T.Matrix4()
- let count=0,lastKey='',lastTime=-1
+ const lastPose=new T.Matrix4(),rest=new T.Matrix4(),prevVP=new T.Matrix4()
+ const lastPosition=new T.Vector3(),lastRotation=new T.Quaternion()
+ let count=0,lastKey='',lastTime=-1,lantern
  const distances=new T.DepthTexture(1,1,T.UnsignedIntType)
  const frame=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:distances,samples:lightweight?0:2})
  const chain=[4,8,16].map(()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}))
@@ -147,7 +241,10 @@ function createPasses(lightweight,field){
  const contacts=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
  const optics={memory:{value:0},history:{value:null},airLight:{value:airLight.texture},roomField:field.grid,bounce:field.strength,
    air:{value:true},reflectSurface:{value:true},seed:{value:0},eye:{value:new T.Matrix4()},contacts:{value:contacts.texture},color:{value:frame.texture},distances:{value:distances},glow:{value:chain[1].texture},glowWide:{value:chain[2].texture},
-   texel:{value:new T.Vector2()},clipPlanes:{value:new T.Vector2()},projection:{value:new T.Vector2()}}
+   texel:{value:new T.Vector2()},clipPlanes:{value:new T.Vector2()},projection:{value:new T.Vector2()},
+   toPrevious:{value:new T.Matrix4()},moving:{value:false},torch:{value:false},
+   lampDepth:{value:null},lampMatrix:{value:new T.Matrix4()},lampColor:{value:new T.Color()},
+   lampShape:{value:new T.Vector4()}}
  const contact=new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader:contactShader,uniforms:optics,depthTest:false,depthWrite:false,toneMapped:false,defines:{SAMPLES:lightweight?10:16}}))
  const atmosphere=new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader:atmosphereShader,uniforms:optics,depthTest:false,depthWrite:false,toneMapped:false,defines:{AIR_STEPS:lightweight?12:26,RAY_STEPS:lightweight?14:24}}))
  const resolve=new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader:resolveShader,uniforms:optics,toneMapped:false,depthTest:false,depthWrite:false}))
@@ -160,8 +257,16 @@ function createPasses(lightweight,field){
    const w=Math.ceil(size.x*scale),h=Math.ceil(size.y*scale)
    const key=[w,h,settings.quality,field.active,settings.lantern,settings.bounce,settings.air,settings.reflection,scene.environment?.id].join('/')
    camera.updateMatrixWorld()
-   if(!camera.matrixWorld.equals(lastPose)||!camera.projectionMatrix.equals(rest)||key!==lastKey||
-      renderer.shadowMap.needsUpdate||field.time.value-lastTime>.17)count=0
+   // An inspection lamp requests a new shadow map every step. This should
+   // not invalidate the camera history unless the view itself jumped.
+   const moving=!camera.matrixWorld.equals(lastPose)
+   if(key!==lastKey||!camera.projectionMatrix.equals(rest)||field.time.value-lastTime>.17||
+      camera.position.distanceToSquared(lastPosition)>.31||Math.abs(camera.quaternion.dot(lastRotation))<.988||
+      (renderer.shadowMap.needsUpdate&&(!moving||!settings.lantern)))count=0
+   optics.moving.value=moving
+   optics.toPrevious.value.multiplyMatrices(prevVP,camera.matrixWorld)
+   prevVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+   lastPosition.copy(camera.position);lastRotation.copy(camera.quaternion)
    lastKey=key;lastPose.copy(camera.matrixWorld);rest.copy(camera.projectionMatrix);lastTime=field.time.value
    camera.userData.restProjection=rest
    const idx=fast?0:count%8,jitter=subpixels[idx]
@@ -185,6 +290,15 @@ function createPasses(lightweight,field){
      renderer.setRenderTarget(dst);halo.render(renderer);source=dst
    }
    optics.clipPlanes.value.set(camera.near,camera.far)
+   lantern??=scene.children.find(light=>light.isSpotLight&&light.castShadow)
+   optics.torch.value=!!(settings.lantern&&lantern?.intensity&&lantern.shadow.map)
+   if(optics.torch.value){
+     optics.lampMatrix.value.multiplyMatrices(lantern.shadow.matrix,camera.matrixWorld)
+     optics.lampDepth.value=lantern.shadow.map.texture
+     optics.lampColor.value.copy(lantern.color).multiplyScalar(lantern.intensity)
+     optics.lampShape.value.set(Math.tan(lantern.angle),Math.cos(lantern.angle),
+       Math.cos(lantern.angle*(1.-lantern.penumbra)),lantern.distance)
+   }
    optics.projection.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])
    optics.texel.value.set(1/w,1/h)
    const sampleScale=fast?.4:fine?.75:lightweight?.46:.59
@@ -199,7 +313,8 @@ function createPasses(lightweight,field){
    optics.history.value=fast||count===0?frame.texture:previous.texture
    optics.memory.value=fast?0:Math.min(.84,count/(count+1))
    renderer.setRenderTarget(next);resolve.render(renderer)
-   output.image.value=next.texture;output.clarity.value=fine?.43:fast?.2:.31
+   output.focus.value=fast?0:camera.userData.focus||0
+   output.image.value=next.texture;output.clarity.value=fine?.43:fast?.2:moving?.42:.31
    if(!fast){
      const swap=previous;previous=next;next=swap
      count++
@@ -209,7 +324,7 @@ function createPasses(lightweight,field){
 }
 
 export function chamberLens(scene,loaded,relief,field){
- let ready=false,probe,draw
+ let ready=false,probe,draw,updateBays
  loaded.then(()=>{ready=true;relief.invalidate()})
  return (renderer,camera)=>{
    const hdr=renderer.extensions.has('EXT_color_buffer_float')
@@ -223,7 +338,9 @@ export function chamberLens(scene,loaded,relief,field){
      try{probe.update(renderer,scene)}finally{water.visible=true}
      scene.environment=cube.texture
      scene.environmentIntensity=1.08
+     updateBays=localReflections(scene,renderer,field)
    }
+   updateBays?.(camera)
    const mode=renderer.toneMapping,ev=renderer.toneMappingExposure
    renderer.toneMapping=T.ACESFilmicToneMapping
    renderer.toneMappingExposure=1.12*Math.pow(2,field.settings.ev)

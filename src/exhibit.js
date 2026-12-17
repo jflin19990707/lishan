@@ -38,11 +38,11 @@ all('.next').forEach(b=>b.onclick=()=>move(1));all('.prev').forEach(b=>b.onclick
 for(let i=0;i<14;i++){let b=document.createElement('button');b.title=labels[i];b.innerHTML='<img loading="lazy" alt="'+labels[i]+'" src="'+jpg('t'+nums(i+1))+'">';b.onclick=()=>picture(i);$('thumblist').append(b)}
 let walk,walkLoading,sandGeo,spawnAt=null,returnToWalk=false
 let below,room='tomb'
-function enter(k,index=0){
+function enter(k,index=0,detail=false){
    room=k
-   show('below',index)
+   show('below',index,detail)
 }
-function show(m,index=0){
+function show(m,index=0,detail=false){
  if(mode==='below'&&m!=='below')below?.clear()
  if(m!=='movie'&&location.protocol!=='file:'){
    const dest=m==='below'?room:m==='journey'?'walk':m
@@ -62,7 +62,7 @@ function show(m,index=0){
    if(m==='below'){
      $('bHost').append(host);resize()
      below??=createBelow(host,renderer,()=>mode==='below',enter,asset,unpack)
-     below.open(room,index)
+     below.open(room,index,detail)
      return
    }
    $(m==='model'?'sandHost':m==='journey'?'footHost':'panoHost').append(host);resize()
@@ -153,7 +153,7 @@ async function getMedia(file){
    for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i)
    return new Response(bytes)
  }
- const res=await fetch('media/'+file)
+ const res=await fetch('media/'+file+(['irradiance.bin','lamps.bin'].includes(file)?'?v=5':''))
  if(!res.ok)throw new Error(file+' HTTP '+res.status)
  return res
 }
@@ -249,8 +249,8 @@ function setupDrag(){
 }
 
 function useHash(){
- const [dest,part]=location.hash.slice(1).split('/')
- if(['tomb','pit','bronze'].includes(dest))enter(dest,part==='overview'?1:part==='cutaway'?4:parseInt(part||'1')-1)
+ const [dest,part,view]=location.hash.slice(1).split('/')
+ if(['tomb','pit','bronze'].includes(dest))enter(dest,part==='overview'?1:part==='cutaway'?4:parseInt(part||'1')-1,view==='detail')
  else if(dest==='walk')show('journey')
  else if(['model','look','album','front'].includes(dest))show(dest)
  else show('front')

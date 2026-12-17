@@ -1,8 +1,11 @@
 import * as T from 'three'
+import {reflectionUniforms,bayGLSL,localGlint} from './reflectionBays.js'
+import {lampField} from './lamps.js'
 
 // A 64 x 20 x 100 array of ambient cubes. Six directional lobes and one
 // in-scattering field are packed along Y, with explicit half-texel margins.
 export function lightField(unpack){
+ const lamps=lampField(unpack)
  const dummy=new T.Data3DTexture(new Uint8Array([0,0,0,255]),1,1,1)
  dummy.needsUpdate=true
  const grid={value:dummy},strength={value:0},time={value:0}
@@ -15,12 +18,13 @@ export function lightField(unpack){
    field.needsUpdate=true;grid.value=field;dummy.dispose()
    active=true;strength.value=settings.bounce?1:0
  }).catch(e=>console.warn('间接光数据暂不可用',e))
- return {grid,strength,settings,time,ready,hdr:{value:false},get active(){return active},update(t){
+ return {reflections:reflectionUniforms(),grid,strength,settings,time,lamps,ready:Promise.all([ready,lamps.ready]),hdr:{value:false},get active(){return active},update(t){
+    lamps.update(t,settings)
     time.value=t;strength.value=active&&settings.bounce?1:0
  }}
 }
 
-export const gridGLSL=`
+export const gridGLSL=bayGLSL+`
  uniform highp sampler3D roomField;
  uniform float bounce;
  vec3 fieldPos(vec3 P){
@@ -51,6 +55,7 @@ export const roomIrradiance=`
  #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
    iblIrradiance*=mix(1.,.34,bounce);
    vec3 rayWorld=normalize(mix(reflect(normalize(site-cameraPosition),worldN),worldN,roughnessFactor*roughnessFactor));
+   ${localGlint}
    vec4 localSpec=ambientCube(samplePos,rayWorld);
    float blend=smoothstep(.16,.74,roughnessFactor);
    radiance=mix(radiance,radiance*(1.-.6*blend)+localSpec.rgb*(.65+blend),bounce);

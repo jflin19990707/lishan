@@ -10,13 +10,15 @@
 
 ## 材质与光照
 
-地宫首次打开时加载约 6.4 MiB 的本地材质贴图。木纹和石面按米铺设。漆木、青铜、玉饰和陶俑分别设定粗糙度、凹凸和磨损。铜器表面的明暗取自粗糙金属纹理，铜绿、光泽和颜色由程序重建。漆椁的双凤、云气纹、铺首和织锦是设计推演。
+每个观察点都有一个「近看」机位。可以直接看 [漆椁上的铜铺首和玉环](https://jflin19990707.github.io/lishan/#tomb/4/detail)、[文官俑的陶胎与残彩](https://jflin19990707.github.io/lishan/#tomb/7/detail)、[铜鹤的羽片](https://jflin19990707.github.io/lishan/#tomb/8/detail) 和 [灯盘内的油面](https://jflin19990707.github.io/lishan/#tomb/12/detail)。点「返回」或按 V 回到原机位，移动会回到可行走的位置。
 
-地宫另加载约 2.5 MiB 的预计算光照。程序将室内几何按 20 厘米划分成体素，按灯位估算受光和遮挡，再从 128,000 个空间采样点分别投出 256 条射线，把一次漫反射近似和空间遮挡写入六个方向。运行时根据表面的位置和朝向取样。另一路数据用于估算光穿过薄雾时的散射。
+- **表面**　地宫使用 9 组贴图表现 10 种材质，首次进入加载约 12.6 MiB。漆层下的木纹、金属的磨损与氧化、织锦的经纬和陶俑上的颜料分别着色。铺地逐块建模，接缝、倒角和缺口会打断反光。见[贴图来源与制作](MATERIALS.md)。
+- **灯火**　84 盏固定油灯按灯芯位置计算阴影，靠近外椁的 10 盏另有开盖时的阴影数据。运行时按位置选取附近的灯，以表面朝向和粗糙度计算反光。随身提灯可移动并实时投影。
+- **间接光**　以约 20 厘米的体素表示主室，从 128,000 个空间采样点各投出 256 条射线，估算六个方向的漫反射与遮挡。光照和灯影数据压缩后合计约 5.6 MiB。开盖和提灯不会改变预计算的空间反弹光。
+- **倒影**　主室有 22 个局部环境采样位置，靠近时才分帧生成反射贴图，与全室反射混合。漆木和石面叠加屏幕空间反射，画面外的物体只能由环境贴图近似。水银用镜像相机单独渲染，按深度修正岸边的倒影。
+- **成像**　在支持浮点渲染的设备上，移动时将上一帧的像素投到当前画面，检查深度与邻域颜色，减少细线闪烁。跳转机位时清空历史。六处器物与人物近景按焦距柔化远景，常规行走保留全景清晰度。
 
-环境反射采用经过位置校正的主室立方体贴图，并在漆面和石面叠加屏幕空间反射。画面外的物体无法被屏幕空间射线直接采样。水银使用独立的镜像相机，停步时复用倒影。支持浮点渲染的设备会增加深度遮蔽、散射、光晕和高光压缩。停稳后合成多个亚像素偏移的画面，移动或切换机位时重置，防止拖影。
-
-八角藻井、星位、日中鸟、具体面貌、殿阁瓦作、灯光与汞珠形态均为艺术推演。随身提灯只用于照看细节。这次修改只涉及实时展页和对照图。
+主室尚未发掘。八角藻井、星位、日中鸟、文官面貌、双凤纹漆椁、织锦、汞珠形态及灯具陈列均为艺术推演。随身提灯只用于观察。地表影片和全景沿用原版。
 
 ## 地下展区
 
@@ -26,7 +28,7 @@
 
 - 点右上角「光影」或按 L 调整曝光和画质。按 F 或点「随身提灯」照亮眼前的细节，移动时会改变投影方向。
 - 「间接光」控制预计算的反弹光。「灯火散射」控制薄雾中的光。「漆面倒影」控制漆木与石面的屏幕空间反射，水银倒影独立渲染。
-- 默认为均衡画质。流畅模式降低分辨率，停用屏幕空间反射和静止画面多帧合成。精细模式提高采样分辨率上限。设备不支持相应渲染功能时，面板会隐藏或停用对应选项。
+- 默认为均衡画质。流畅模式降低分辨率，停用局部环境采样、屏幕空间反射、时域抗锯齿及景深。精细模式提高采样分辨率上限和近处灯影的采样数。设备不支持相应渲染功能时，面板会隐藏或停用对应选项。
 
 ## 地表游览
 
@@ -52,11 +54,11 @@
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-首次开发运行 `npm ci`。修改地宫几何或灯位后先运行 `npm run bake`，更新 `docs/media/irradiance.bin`。只修改面板、成像或其他展区可跳过烘焙。运行 `npm run build`，将生成的 `docs/app.js` 一同提交。GitHub Pages 使用 main 分支下的 `docs/`。运行 `npm run offline` 可生成单文件离线版 Lishan.html。HTML 和样式位于 `docs/index.html`，模型、图像、影片及通行网格位于 `docs/media/`。
+首次开发运行 `npm ci`。修改地宫几何或灯位后先运行 `npm run bake`，更新 `docs/media/irradiance.bin` 和 `docs/media/lamps.bin`。只修改面板、成像或其他展区可跳过烘焙。运行 `npm run build`，将生成的 `docs/app.js` 一同提交。GitHub Pages 使用 main 分支下的 `docs/`。运行 `npm run offline` 可生成单文件离线版 Lishan.html。HTML 和样式位于 `docs/index.html`，模型、图像、影片及通行网格位于 `docs/media/`。
 
-- `src/tomb.js` 构建主室，`src/casket.js` 和 `src/relief.js` 分别构建棺椁与水银山河，`src/officials.js` 和 `src/birds.js` 生成文官俑与水禽，`src/below.js` 负责地下漫游。
-- `src/firmament.js` 和 `src/roofs.js` 生成藻井、星象与殿阁瓦作。`tools/bake.mjs` 根据主室几何和灯位生成光照数据。
-- `src/finishes.js`、`src/radiance.js` 负责表面与间接光。`src/scattering.js`、`src/optics.js` 处理倒影、薄雾、深度遮蔽和成像。`src/lightControls.js` 控制光影面板和提灯。
+- `src/tomb.js` 构建主室，`src/casket.js` 和 `src/relief.js` 分别构建棺椁与水银山河，`src/officials.js` 和 `src/birds.js` 生成文官俑与水禽。`src/stonework.js` 和 `src/oilStand.js` 构建石作与铜灯。`src/below.js` 和 `src/closeups.js` 负责地下漫游和近看。
+- `src/firmament.js` 和 `src/roofs.js` 生成藻井、星象与殿阁瓦作。`tools/bake.mjs` 和 `tools/lamps.mjs` 根据主室几何和灯位生成光照数据。
+- `src/surfaces.js`、`src/finishes.js` 定义材质。`src/lamps.js`、`src/radiance.js` 和 `src/reflectionBays.js` 处理灯影、间接光和局部反射。`src/scattering.js`、`src/optics.js` 处理倒影、薄雾、深度遮蔽和成像。`src/lightControls.js` 控制光影面板和提灯。
 - `src/walkfinish.js` 负责地表漫游的材质细节。
 - `src/pit.js` 和 `src/pitSculpt.js` 生成一号坑局部，`src/bronze.js` 生成二号铜车马。
 - `src/journey.js`、`src/route.js` 处理行走、镜头、路线和通行检测。
@@ -70,8 +72,4 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 
 远山地形经裁切与重采样，取自 [Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.
 
-地宫的材质分层、环境光与镜面反射参考 [Afterlight · Piscine des Ormes](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) 的公开实现。模型与着色程序为本项目独立制作。纹理采用 Poly Haven 的 [CC0 授权](https://polyhaven.com/license)，使用 1K 颜色、OpenGL 法线及 ARM 合并贴图。
-
-- [Dark Wood](https://polyhaven.com/a/dark_wood) · Dario Barresi、Dimitrios Savva、Rico Cilliers
-- [Slate Floor](https://polyhaven.com/a/slate_floor) · Dimitrios Savva
-- [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) · Dimitrios Savva、Rico Cilliers
+地宫的材质分层、环境光与镜面反射参考 [Afterlight · Piscine des Ormes](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) 的公开实现。模型与着色程序为本项目独立制作。五组实物表面贴图来自 Poly Haven，四组工艺纹理由本项目生成，详见[材质来源与作者](MATERIALS.md)。

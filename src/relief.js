@@ -1,3 +1,4 @@
+import {lampGLSL} from './lamps.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 
@@ -42,9 +43,10 @@ function minerals(n){
  return t
 }
 
-function stoneTexture(noise){
+function stoneTexture(noise,field){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.77,metalness:.13})
  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,field.lamps.uniforms)
     shader.uniforms.grit={value:noise}
     shader.vertexShader='varying vec3 relPos,relNormal;\n'+shader.vertexShader
      .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -55,7 +57,7 @@ function stoneTexture(noise){
          relNormal=normalize(mat3(instanceMatrix)*normal);
        #endif
      `)
-    shader.fragmentShader='uniform sampler2D grit; varying vec3 relPos,relNormal;\n'+shader.fragmentShader
+    shader.fragmentShader=lampGLSL+'uniform sampler2D grit; varying vec3 relPos,relNormal;\n'+shader.fragmentShader
      .replace('#include <color_fragment>',`#include <color_fragment>
        vec3 weight=pow(abs(relNormal),vec3(4.));
        weight/=max(.001,weight.x+weight.y+weight.z);
@@ -93,19 +95,12 @@ function stoneTexture(noise){
        normal=normalize(normal-grad*sign(det)/max(abs(det),.00000001));
      `)
      .replace('#include <opaque_fragment>',`
-       vec2 q=abs(U.xz);
-       vec3 lamp=q.x>8.?vec3(12.58,2.21,floor(q.y*.125+.5)*8.):
-         (q.y>8.76?vec3(2.46,1.13,max(12.,floor(q.y*.25+.5)*4.)):
-          vec3(4.02,2.94,q.y<1.71?0.:q.y<4.57?3.42:5.72));
-       vec3 beam=mat3(viewMatrix)*(lamp*vec3(sign(U.x),1.,sign(U.z))-U);
-       vec3 H=normalize(normalize(beam)+geometryViewDir);
-       float alignment=max(0.,dot(normal,normalize(beam)));
-       float shine=pow(max(0.,dot(normal,H)),mix(21.,95.,damp));
-       vec3 bounce=vec3(1.,.52,.205)/(.65+dot(beam,beam)*.32);
-       outgoingLight+=bounce*(diffuseColor.rgb*(.39+3.32*alignment)+shine*(.091+1.66*damp));
+       vec3 solidN=inverseTransformDirection(nonPerturbedNormal,viewMatrix);
+       vec3 light=fixtureLight(U,normal,solidN,geometryViewDir,material.diffuseColor,material.specularColor,roughnessFactor);
+       outgoingLight+=light*1.14+diffuseColor.rgb*vec3(.108,.072,.051);
        // Fine ochre mineral veins and glints on exposed facets.
        float rim=pow(max(0.,1.-max(0.,dot(normal,geometryViewDir))),3.);
-       float mica=pow(max(0.,dot(normal,H)),12.)*flake;
+       float mica=min(1.,length(light))*flake;
        outgoingLight+=vec3(.98,.61,.227)*(.172*breccia*max(0.,A.g)+mica*.55);
        outgoingLight+=vec3(.039,.057,.059)*rim*max(.0,normal.y+.23);
        outgoingLight*=1.-.12*cut;
@@ -118,7 +113,8 @@ function stoneTexture(noise){
 function silverShader(){
  return {
    name:'Liquid silver',
-   uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},clock:{value:0},micro:{value:null}},
+   uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},clock:{value:0},micro:{value:null},
+      reflectedDepth:{value:null},mirrorClip:{value:new T.Matrix4()}},
    vertexShader:`
     uniform mat4 textureMatrix;
     attribute float depthBed;
@@ -134,7 +130,8 @@ function silverShader(){
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
    fragmentShader:`
-    uniform sampler2D tDiffuse,micro;
+    uniform sampler2D tDiffuse,micro,reflectedDepth;
+    uniform mat4 mirrorClip;
     uniform float clock;
     varying vec3 positionWorld;
     varying float depth;
@@ -143,10 +140,11 @@ function silverShader(){
     // An outgoing train of capillary waves dies off around each inlet.
     vec2 wake(vec2 offset,float tick){
       float r=max(.005,length(offset));
-      float phase=r*28.-tick*5.4;
+      float phase=r*25.-tick*5.4+offset.x*offset.y*2.3;
       float d=fract(phase*.026+.5)-.5;
-      float pulse=(.16+.84*exp(-d*d*36.))*(1.-smoothstep(.16,1.22,r));
-      return offset/r*pulse*(.117*cos(phase)+.025*cos(phase*2.));
+      float pulse=(.13+.87*exp(-d*d*37.))*(1.-smoothstep(.13,1.04,r));
+      pulse*=1.-smoothstep(.035,.17,fwidth(r));
+      return offset/r*pulse*(.073*cos(phase)+.018*cos(phase*2.));
     }
     // The small flames are subpixel in the planar capture. Integrate their
     // specular lobes analytically against the moving surface normals.
@@ -154,8 +152,36 @@ function silverShader(){
       vec3 delta=light-positionWorld;
       float dist2=dot(delta,delta);
       float mismatch=max(0.,1.-dot(normalize(delta),R));
-      float spec=1./(1.+mismatch*426.);
-      return vec3(1.,.59,.251)*(spec*spec*9.+.51*spec)/(.72+.023*dist2);
+      float spec=1./(1.+mismatch*574.);
+      return vec3(1.,.59,.251)*(spec*spec*4.1+.38*spec)/(.87+.039*dist2);
+    }
+    // Reflector uses the river itself as an oblique near plane. At its
+    // surface clip.z == -clip.w, so a displacement along the outgoing ray
+    // projects to a UV offset proportional to the *stored* depth. Rocks
+    // touching the meniscus barely move, unlike the distant ceiling.
+    vec2 bounded(vec2 uv,vec2 delta){
+      vec2 span=max(vec2(.00001),mix(uv,1.-uv,step(0.,delta))-.003);
+      vec2 ratio=abs(delta)/span;
+      float s=max(ratio.x,ratio.y);
+      return uv+delta*inversesqrt(1.+s*s);
+    }
+    vec2 reflectionUV(vec2 uv,vec3 R,float edge,out float range){
+      vec4 ray=mirrorClip*vec4(R,0.);
+      vec2 tangent=(ray.xy+(1.-2.*uv)*ray.w)/max(.15,ray.w+ray.z);
+      float d=texture2D(reflectedDepth,uv).r;
+      // Compress very steep wave slopes before tracing across a silhouette.
+      vec2 stepUV=tangent*inversesqrt(1.+dot(tangent,tangent)*d*d*134.);
+      stepUV*=mix(.78,.24,edge)*smoothstep(.01,.17,R.y);
+      vec2 aim=bounded(uv,stepUV*d);
+      float hit=texture2D(reflectedDepth,aim).r;
+      // A foreground ridge can intercept the perturbed ray before its
+      // initial depth estimate. One extra lookup resolves the shorter path.
+      float closer=min(d,hit);
+      vec2 nearUV=bounded(uv,stepUV*closer);
+      float mid=texture2D(reflectedDepth,nearUV).r;
+      float finalDepth=mix(closer,d,smoothstep(.02,.18,mid-closer)*.34);
+      range=projected.w*2.*finalDepth/max(.01,ray.w+ray.z-2.*finalDepth*ray.w);
+      return bounded(uv,stepUV*finalDepth);
     }
     void main(){
       vec2 p=positionWorld.xz;
@@ -168,21 +194,22 @@ function silverShader(){
       vec2 flow=vec2(.012,.061*dir);
       vec2 a=texture2D(micro,(p+t*flow)*vec2(.0053,.0081)).ba-.5;
       vec2 b=texture2D(micro,(p-t*flow*.58)*vec2(.021,.033)).ba-.5;
-      vec2 slope=.088*a+.036*b;
-      slope+=wake(vec2(abs(p.x)-(dir>0.?7.38:5.63),p.y*dir-11.84),t);
+      vec2 slope=.083*a+.033*b;
+      slope+=wake(vec2(abs(p.x)-(dir>0.?7.38:5.63),p.y*dir-11.84)+.082*a,t);
       slope+=wake(vec2(abs(p.x)-8.89,p.y*dir+2.85),t+8.);
       slope+=wake(vec2(abs(p.x)-(dir>0.?7.27:5.65),p.y*dir+13.74),t+2.);
       slope+=.015*vec2(.51,-1.)*sin(12.1*p.y-3.12*p.x+2.11*clock*dir+4.2*a.x);
       slope+=.011*vec2(1.,.6)*sin(21.*p.y+16.*p.x-2.3*clock+2.85*b.y);
       // Mercury beads away from stone: a convex meniscus turns the
       // reflected ceiling into a narrow, moving roll of light.
-      slope-=inward*edge*.96;
+      slope*=1.-.76*edge;
+      slope-=inward*edge*.69;
       vec3 N=normalize(vec3(slope.x,1.,slope.y));
       vec3 R=reflect(-E,N);
-      vec3 delta=mat3(viewMatrix)*(R-reflect(-E,vec3(0.,1.,0.)));
-      vec2 st=clamp(uv+delta.xy*mix(.37,.075,edge),vec2(.003),vec2(.997));
+      float travel;
+      vec2 st=reflectionUV(uv,R,edge,travel);
       vec3 refl=texture2D(tDiffuse,st).rgb;
-      vec2 blur=vec2(.0012,.0018);
+      vec2 blur=mix(.28,1.03,smoothstep(.0,4.,travel))/vec2(textureSize(tDiffuse,0));
       refl=.76*refl+.06*(texture2D(tDiffuse,st+blur).rgb+texture2D(tDiffuse,st-blur).rgb+
         texture2D(tDiffuse,st+vec2(blur.x,-blur.y)).rgb+texture2D(tDiffuse,st+vec2(-blur.x,blur.y)).rgb);
       // Select the actual lamps nearest to the specular ray at flame height.
@@ -197,11 +224,17 @@ function silverShader(){
       float side=abs(R.x-.214*R.z);
       float sheen=1./(1.+364.*roof*roof);
       float glint=1./(1.+2043.*side*side);
-      vec3 soft=vec3(1.,.944,.868)*(.175*sheen+.029*glint+2.71*sheen*glint);
-      soft+=vec3(.84,.94,1.)*.17/(1.+370.*pow(abs(up-.82),2.));
+      vec3 soft=vec3(1.,.944,.868)*(.126*sheen+.016*glint+.71*sheen*glint);
+      soft+=vec3(.84,.94,1.)*.117/(1.+370.*pow(abs(up-.82),2.));
       float under=1.-smoothstep(.78,1.62,abs(abs(p.y)-8.76));
-      vec3 lit=refl*vec3(.99,.948,.903)+(soft+lamp)*(1.-under*.86)+vec3(.013,.013,.012);
-      lit=mix(lit,vec3(.014,.012,.009)+soft*1.6+lamp*.8,smoothstep(.47,.99,edge));
+      float openSky=smoothstep(.24,2.4,travel)*(1.-under*.92);
+      float grazing=pow(1.-clamp(dot(E,N),0.,1.),5.);
+      vec3 lit=refl*mix(vec3(.91,.886,.862),vec3(.994),grazing);
+      lit+=(soft+lamp)*openSky+vec3(.017,.018,.019);
+      // In the narrow rolled edge the reflection turns down into rock.
+      // Preserve a glint on the shoulder, then occlude the actual seam.
+      lit*=1.-.52*smoothstep(.32,.92,edge);
+      lit+=vec3(.09,.084,.075)*edge*(1.-edge)*smoothstep(.0,.34,R.y);
       gl_FragColor=vec4(lit,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -209,10 +242,10 @@ function silverShader(){
  }
 }
 
-export function createRelief(scene,{box,ash,gold,black}){
+export function createRelief(scene,{box,ash,gold,black,field}){
  const small=innerWidth<840
  const n=noiseField(),grit=minerals(n)
- const mineralMat=stoneTexture(grit),mirrored=[],bed=[],banks=[],indices=[]
+ const mineralMat=stoneTexture(grit,field),mirrored=[],bed=[],banks=[],indices=[]
  // Edge chips and globules are deterministic and share two instance batches.
  const chips=[],drops=[],helper=new T.Object3D()
  let seed=939150
@@ -386,6 +419,9 @@ export function createRelief(scene,{box,ash,gold,black}){
  const surface=new Reflector(plane,{textureWidth:small?400:768,textureHeight:small?448:480,multisample:0,shader:silverShader()})
  surface.rotation.x=-Math.PI/2;surface.position.y=level;surface.name='江海镜面'
  const uniforms=surface.material.uniforms
+ const mirror=surface.getRenderTarget()
+ mirror.depthTexture=new T.DepthTexture(mirror.width,mirror.height,T.UnsignedIntType)
+ uniforms.reflectedDepth.value=mirror.depthTexture
  uniforms.micro.value=grit
  // The room is static. The reflection is reused between camera movements while
  // the fine-scale ripple normals and lamp colours continue to vary.
@@ -398,6 +434,7 @@ export function createRelief(scene,{box,ash,gold,black}){
    if(!renderer.extensions.has('EXT_color_buffer_float'))surface.getRenderTarget().texture.type=T.UnsignedByteType
    previous.copy(camera.matrixWorld);projection.copy(stable)
    onRender.call(this,renderer,world,camera,...args)
+   uniforms.mirrorClip.value.multiplyMatrices(surface.camera.projectionMatrix,surface.camera.matrixWorldInverse)
    dirty=false
  }
  scene.add(surface)

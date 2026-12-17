@@ -1,3 +1,4 @@
+import {closeup} from './closeups.js'
 import * as T from 'three'
 import {lightControls} from './lightControls.js'
 import {buildTomb} from './tomb.js'
@@ -11,6 +12,8 @@ const zones={
 }
 export function createBelow(host,renderer,active,change,asset,unpack){
  const lights=lightControls(renderer)
+ const detail=$('bDetail')
+ let study=null
  let zoom=0,elevated=false,zone,kind,drag,padPointer,x=0,z=0,yaw=0,tilt=0,y=0,last=0,anchor=-1,dirty=true
  const views={},keys=new Set(),stick=[0,0],pad=$('bStick'),c=new T.PerspectiveCamera(64,1,.035,185)
  const clamp=p=>Math.min(1.41,Math.max(-1.42,p))
@@ -24,24 +27,34 @@ export function createBelow(host,renderer,active,change,asset,unpack){
     const spot=zone.stops[i]
     if(location.protocol!=='file:'){
       const suffix=!i?'':kind==='tomb'&&i===1?'/overview':kind==='tomb'&&i===4?'/cutaway':'/'+(i+1)
-      history.replaceState(null,'',location.pathname+location.search+'#'+kind+suffix)
+      history.replaceState(null,'',location.pathname+location.search+'#'+kind+suffix+(study?(i?'/detail':'/1/detail'):''))
     }
     label.textContent=spot.name+ (spot.quote?'  ·  「'+spot.quote+'」':'')
-    $('bText').textContent=spot.note
+    $('bText').textContent=study?.note??spot.note
+    detail.hidden=kind!=='tomb'
+    detail.setAttribute('aria-pressed',String(!!study))
+    detail.lastElementChild.textContent=study?'返回':'近看'
     Array.from($('bStops').children).forEach((e,k)=>e.classList.toggle('sel',i===k))
  }
- function jump(i){
-    clear();zoom=0
+ function jump(i,close=false,walking=false){
+    if(!walking)clear()
+    zoom=0
     const step=zone.stops[i]
+    study=close&&kind==='tomb'?closeup(i):null
     ;[x,z,yaw,tilt=-.1]=step.portrait&&innerWidth/innerHeight<.61?step.portrait:step.at
-    elevated=!!step.eye
+    if(study){x=study.x;z=study.z;yaw=study.yaw;tilt=study.pitch}
+    elevated=!!step.eye||!!study
     zone.cutaway?.(step.cut)
-    y=step.eye??zone.height(x,z)+1.62;dirty=true
+    y=study?.y??step.eye??zone.height(x,z)+1.62;dirty=true
     select(i)
     const list=$('bStops'),item=list.children[i]
     list.scrollLeft=item.offsetLeft-list.clientWidth*.5+item.offsetWidth*.5
  }
- function open(k,which=0){
+ function toggleDetail(){
+   if(kind==='tomb')jump(anchor,!study)
+ }
+ detail.onclick=toggleDetail
+ function open(k,which=0,close=false){
    kind=k;zone=views[k]??=zones[k][2](asset,unpack)
    lights.open(zone)
    body.dataset.room=k
@@ -51,7 +64,7 @@ export function createBelow(host,renderer,active,change,asset,unpack){
       const b=document.createElement('button')
       b.textContent=s.name;b.onclick=()=>jump(i);b.title='前往'+s.name;return b
    }))
-   jump(zone.stops[which]?which:0)
+   jump(zone.stops[which]?which:0,close)
  }
  document.querySelectorAll('#rooms button').forEach(b=>b.onclick=()=>change(b.dataset.room))
  function clean(value){
@@ -70,6 +83,7 @@ export function createBelow(host,renderer,active,change,asset,unpack){
    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ShiftLeft','ShiftRight'].includes(k)){
       e.preventDefault();keys.add(k)
    }
+   if(k==='KeyV'&&!e.repeat&&$('lightPanel').hidden)toggleDetail()
    if(k==='KeyH'&&!e.repeat)$('bHide').click()
    if(k==='Space'){e.preventDefault();if(!e.repeat)jump((anchor+1)%zone.stops.length)}
  })
@@ -108,6 +122,7 @@ export function createBelow(host,renderer,active,change,asset,unpack){
     const speed=(kind==='bronze'?1.43:kind==='pit'?2.17:3.1)*dt*(key('ShiftLeft')||key('ShiftRight')?1.86:1)
     const length=speed/Math.max(1,Math.hypot(a,f))
     if(a||f){
+       if(study)jump(anchor,false,true)
        if(elevated){
          elevated=false;dirty=true;zone.cutaway?.(false)
          if(zone.stops[anchor].cut){[x,z,yaw,tilt]=zone.stops[3].at;select(3)}
@@ -124,12 +139,14 @@ export function createBelow(host,renderer,active,change,asset,unpack){
          if(!s.eye&&range<d&&!(kind==='tomb'&&Math.hypot(x,z-25.5)<1.44)){if(i!==anchor)select(i);d=range}
        })
     }
-    const h=elevated?zone.stops[anchor].eye:zone.height(x,z)+1.62
+    const h=elevated?(study?.y??zone.stops[anchor].eye):zone.height(x,z)+1.62
     y+=(h-y)*(1-Math.exp(-dt*21))
     c.position.set(x,y,z)
     c.rotation.set(tilt,yaw,0,'YXZ')
     c.aspect=innerWidth/innerHeight
-    c.fov=(innerWidth<720?78:kind==='bronze'?56:64)-zoom
+    const lens=study?study.fov+Math.max(0,1-c.aspect)*38:innerWidth<720?78:kind==='bronze'?56:64
+    c.fov=Math.max(24,lens-zoom)
+    c.userData.focus=study?.focus??0
     c.updateProjectionMatrix()
     zone.update(ms*.001,c)
     if(dirty)renderer.shadowMap.needsUpdate=true

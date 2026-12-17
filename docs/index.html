@@ -161,6 +161,13 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 @media(max-height:540px){#bName{font-size:13px}}
 
 #below:not([data-room=tomb]) .flameTip{display:none}
+.bRow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:5px}
+.bRow #bName{margin:0}.bRead:has(#bDetail:not([hidden])){width:min(410px,45vw)}
+#bDetail{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid #d7b77d99;color:#f3d9aa;background:#281d15b3;pointer-events:auto;border-radius:18px;white-space:nowrap;font-size:12px;padding:5px 11px;letter-spacing:.06em}
+#bDetail:hover,#bDetail[aria-pressed=true]{color:#26170d;background:#f6dfb8}
+#bDetail[hidden]{display:none}
+@media(max-width:850px){.bRead:has(#bDetail:not([hidden])){width:min(410px,calc(100vw - var(--pad)*2 - 99px))}#bDetail{padding:5px 8px}}
+@media(max-width:410px){#bDetail svg{display:none}#bDetail{padding:6px 8px}.bRow{gap:4px}}
 #bLight.lit,#bLight[aria-expanded=true]{background:#f6dfb8;color:#3d291c}
 #below #lightPanel{z-index:4;right:var(--pad);top:154px;width:271px;max-width:94vw;max-height:calc(100dvh - 168px);overflow:auto;background:#151719ed;backdrop-filter:blur(18px);box-shadow:0 8px 38px #09050148;border:1px solid #e2bf814a;padding:14px 18px;border-radius:16px;font-size:13px;touch-action:pan-y}
 .lightRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -239,10 +246,10 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <div class="lightRow lightFoot"><span>F 提灯 · L 光影</span><button id="lightReset">恢复默认</button></div>
 </aside>
 <div id="bStick" aria-label="拖动摇杆行走"><i></i></div>
-<div class="bRead"><h3 id="bName"></h3><span id="bText"></span></div>
+<div class="bRead"><div class="bRow"><h3 id="bName"></h3><button id="bDetail" type="button" title="切换细节机位 · V" aria-pressed="false" hidden><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M12 12l6 6M5 8h6M8 5v6"/></svg><span>近看</span></button></div><span id="bText"></span></div>
 <div class="bDeck">
 <div id="bStops" class="seg" aria-label="观察点"></div>
-<p class="bGuide">WASD 行走　 ·　 拖动环视　 ·　 空格前往下一处　 ·　 滚轮拉近　 ·　 H 净览<span class="flameTip">　 ·　 F 提灯</span></p>
+<p class="bGuide">WASD 行走　 ·　 拖动环视　 ·　 空格前往下一处　 ·　 滚轮拉近　 ·　 H 净览<span class="flameTip">　 ·　 F 提灯　 ·　 V 近看</span></p>
 <p class="bTouch">左侧摇杆移动　·　拖动环视　·　点下方名称前往</p>
 </div></section>
 <section id="model" hidden>
@@ -296,4 +303,4 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <hr><h3>资料与制作</h3><p id="refs"></p>
 <p style="margin-top:20px">《骊山初照》· 36 秒<br>Blender / Cycles 生成影像。配乐《骊山·霁》以合成音色拟琴、箫和钟声。网页按需加载 720p 影片。</p><p style="margin-top:16px;font-size:12px">地形数据取自 Mapzen Terrain Tiles，经过裁切、重采样与局部整平。SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.</p>
 </div></dialog>
-<script src="app.js?v=4"></script></body></html>
+<script src="app.js?v=5"></script></body></html>

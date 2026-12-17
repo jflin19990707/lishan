@@ -1,3 +1,4 @@
+import {bakeLamps} from "./lamps.mjs"
 // Bake the geometry used by the public viewer directly, without a browser.
 // Run from the repository root. No run-time ray tracing or build dependencies.
 import * as T from 'three'
@@ -151,3 +152,5 @@ const packed=deflateSync(bytes,{level:9})
 writeFileSync(new URL('../docs/media/irradiance.bin',import.meta.url),packed)
 console.timeEnd('bake')
 console.log(bytes.length,'bytes, compressed to',packed.length)
+
+bakeLamps(scene,embers)
