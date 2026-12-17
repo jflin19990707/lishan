@@ -1,3 +1,4 @@
+import {gridGLSL} from './radiance.js'
 import {lampGLSL} from './lamps.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -11,7 +12,8 @@ const ease=x=>x*x*(3-2*x)
 const ramp=(a,b,x)=>ease(clamp((x-a)/(b-a)))
 const blend=(x,y,f)=>x+(y-x)*f
 const sides=[-1,1]
-function bridge(x){return .155+min(.52,max(0,min(x-2.24,12.07-x)*.307))}
+// The inside landing meets the fourth stair, the outside one the aisle.
+function bridge(x){return min(.675,.64+max(0,x-2.24)*.029,.155+max(0,12.07-x)*.307)}
 
 function noiseField(){
   let seed=92774
@@ -46,7 +48,7 @@ function minerals(n){
 function stoneTexture(noise,field){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.77,metalness:.13})
  mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,field.lamps.uniforms)
+    Object.assign(shader.uniforms,field.lamps.uniforms,{roomField:field.grid,bounce:field.strength})
     shader.uniforms.grit={value:noise}
     shader.vertexShader='varying vec3 relPos,relNormal;\n'+shader.vertexShader
      .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -57,7 +59,7 @@ function stoneTexture(noise,field){
          relNormal=normalize(mat3(instanceMatrix)*normal);
        #endif
      `)
-    shader.fragmentShader=lampGLSL+'uniform sampler2D grit; varying vec3 relPos,relNormal;\n'+shader.fragmentShader
+    shader.fragmentShader=lampGLSL+gridGLSL+'uniform sampler2D grit; varying vec3 relPos,relNormal;\n'+shader.fragmentShader
      .replace('#include <color_fragment>',`#include <color_fragment>
        vec3 weight=pow(abs(relNormal),vec3(4.));
        weight/=max(.001,weight.x+weight.y+weight.z);
@@ -97,7 +99,10 @@ function stoneTexture(noise,field){
      .replace('#include <opaque_fragment>',`
        vec3 solidN=inverseTransformDirection(nonPerturbedNormal,viewMatrix);
        vec3 light=fixtureLight(U,normal,solidN,geometryViewDir,material.diffuseColor,material.specularColor,roughnessFactor);
-       outgoingLight+=light*1.14+diffuseColor.rgb*vec3(.108,.072,.051);
+       vec4 rockLight=ambientCube(fieldPos(U+solidN*.18),inverseTransformDirection(normal,viewMatrix));
+       outgoingLight*=mix(1.,.49+.34*rockLight.w,bounce);
+       vec3 fill=mix(vec3(.108,.072,.051),rockLight.rgb*vec3(1.95,2.12,2.24),bounce);
+       outgoingLight+=light*1.14+diffuseColor.rgb*fill;
        // Fine ochre mineral veins and glints on exposed facets.
        float rim=pow(max(0.,1.-max(0.,dot(normal,geometryViewDir))),3.);
        float mica=min(1.,length(light))*flake;
@@ -363,6 +368,7 @@ export function createRelief(scene,{box,ash,gold,black,field}){
      box(gold,s*2.85,.44,t*15.47,.019,.029,11.11)
      for(let k=0;k<26;k++){
        const x=2.334+k*.383,y=bridge(x)
+       if(k===0)box(black,s*x,y*.5-.11,t*8.76,.372,y-.21,1.88)
        box(ash,s*x,y-.116,t*8.76,.379,.232,1.905)
        for(const a of sides){
           box(black,s*x,y-.146,t*8.76+a*.951,.384,.275,.086)

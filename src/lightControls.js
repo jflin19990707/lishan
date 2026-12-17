@@ -4,6 +4,7 @@ import * as T from 'three'
 // moving shadow; the static directional shadow need not be redrawn with it.
 export function companionLight(scene,settings,beam){
  const lamp=new T.SpotLight(0xffdda9,0,14,1.05,.96,1.78)
+ lamp.name='随身提灯'
  lamp.castShadow=true
  lamp.shadow.mapSize.setScalar(innerWidth<720?512:1024)
  lamp.shadow.camera.near=.09;lamp.shadow.normalBias=.009;lamp.shadow.bias=-.00022

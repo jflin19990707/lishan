@@ -1,3 +1,6 @@
+import {makeDing} from './ding.js'
+import {threshold} from './threshold.js'
+import {installAperture} from './aperture.js'
 import {loadRoomAsset} from './stream.js'
 import {stonework} from './stonework.js'
 import {oilStand} from './oilStand.js'
@@ -230,11 +233,9 @@ export function buildTomb(asset,unpack,report){
    joinery(red,1.495*s,2.62,-36.17,2.935,5.25,.32)
    for(let i=0;i<10;i++)box(black,s*(.126+i*.297),2.62,-35.997,.019,5.19,.042)
    for(let i of [0,1,2,3])box(obsidian,1.5*s,.32+i*1.52,-35.89,3,.26,.154)
-   for(let i=0;i<6;i++)for(let j=0;j<4;j++)bead(gold,s*(.23+.48*i),.32+j*1.52,-35.785,.063)
-   bead(copper,s*.48,2.89,-35.85,.206)
-   add(ring,gold,s*.48,2.59,-35.68)
    for(let x of [3,7.5,9,13.7])lamp(s*x,-33.27,0,1.5)
  }
+ threshold({material,add,joinery,box,trim,copper,ash,black,red,gold})
  box(trim,0,5.38,-36.24,6.41,.57,1.84);box(black,0,5.85,-36.22,7.15,.51,2.14)
  // The outer case opens only as an interpretive cutaway. No body is represented.
  const cover=makeCasket(scene,{box,tube,add,bead,material,paint,ash,trim,black,red,obsidian,gold,jade,copper,coal})
@@ -273,7 +274,12 @@ export function buildTomb(asset,unpack,report){
    }
  }
  // Bronze ritual vessels, lacquer cases and discs in the lateral galleries.
+ const ding=makeDing({add,material,contact})
  const boss=new T.SphereGeometry(1,8,6)
+ const wire=new T.TorusGeometry(1,.016,6,48).rotateX(Math.PI/2)
+ const neckBand=new T.CylinderGeometry(.515,.491,.098,48,1,true)
+ const handles=new T.CatmullRomCurve3([[-.112,.851],[-.119,1.077],[-.098,1.123],[0,1.136],[.098,1.123],[.119,1.077],[.112,.851]].map(([x,y])=>new T.Vector3(x,y,.451+.18*(y-.85))))
+ const loop=new T.TubeGeometry(handles,20,.032,8,false)
  const foot=new T.LatheGeometry([[.001,0],[.062,0],[.067,.016],[.057,.061],[.065,.229],[.078,.26],[.088,.316],[.093,.336],[.094,.383],[.002,.398]].map(v=>new T.Vector2(...v)),14)
  const bowl=new T.LatheGeometry([[.001,.07],[.22,.082],[.363,.13],[.47,.285],[.49,.52],[.525,.57],[.535,.64],[.47,.64],[.442,.53],[.41,.29],[.29,.185],[.001,.15]].map(a=>new T.Vector2(...a)),40)
  spot(17,3.8,1.7,0xffe4b4,48,9);spot(-17,3.8,1.7,0xffe4b4,48,9)
@@ -286,6 +292,7 @@ export function buildTomb(asset,unpack,report){
        for(let k=0;k<3;k++){box(k%2?red:black,x,.89+.249*k,v,1.47,.245,1.13);box(gold,x,.991+.249*k,v,1.48,.022,1.14)}
        add(ring,jade,x,1.55,v,1.54,1.54,1.54,0,0,PI/2);continue
      }
+     if(z===0&&j===0){ding(x,v,r);continue}
      contact(x,.786,v,1.46*r)
      add(bowl,copper,x,.76+r*.25,v,r,r,r)
      for(let k=0;k<3;k++){
@@ -300,13 +307,10 @@ export function buildTomb(asset,unpack,report){
      }
      for(let a of [.43,.54,.609]){
        const radius=a>.58?.55:a>.5?.528:.494
-       tube(gold,x,.76+r*(a+.25),v,radius*r,radius*r,.012*r,40)
+       add(wire,gold,x,.76+r*(a+.25),v,radius*r,radius*r,radius*r)
      }
-     tube(trim,x,.76+r*.737,v,.515*r,.491*r,.098*r,40)
-     for(let t of sides){
-       for(let k of sides)box(copper,x+k*.112*r,.76+1.002*r,v+t*.46*r,.055*r,.28*r,.052*r)
-       box(copper,x,.76+1.128*r,v+t*.46*r,.278*r,.055*r,.05*r)
-     }
+     add(neckBand,trim,x,.76+r*.737,v,r,r,r)
+     for(let t of sides)add(loop,copper,x,.76,v,r,r,r,t>0?0:PI)
    }
  }
  // Analogies from K0006 and K0007, not find locations.
@@ -330,7 +334,21 @@ export function buildTomb(asset,unpack,report){
    }
  }
  addOfficials(scene,placements,material(0xc8c1b7,{vertexColors:true,side:T.DoubleSide},'clay'))
- spot(.8,4.3,25,0xffe4b0,5.5,10);spot(-2.35,5.9,-31,0xffce8c,33,15)
+ // Soft exhibition accents for the relief in the face and the tiled eave.
+ // Keep both projections static. The visitor's hand lamp has its own shadow.
+ function accent(position,target,colour,power,spread){
+   const key=new T.SpotLight(colour,power,8,spread,.84,2)
+   key.position.set(...position);key.target.position.set(...target)
+   key.castShadow=true;key.shadow.mapSize.setScalar(innerWidth<700?512:1024)
+   key.shadow.camera.near=.26;key.shadow.normalBias=.0026;key.shadow.bias=-.000067
+   key.shadow.autoUpdate=false;key.shadow.needsUpdate=true
+   scene.add(key,key.target)
+ }
+ accent([1.42,3.28,24.17],[3.28,1.71,25.1],0xffdeb1,8.25,1.03)
+ accent([-2.74,3.96,-23.48],[-5.96,1.74,-22.14],0xffdcb4,18.9,1.12)
+ spot(4.51,3.51,26.38,0xacccff,2.47,4.52)
+ spot(5.09,3.57,-13.93,0x97b8d1,5.4,5.1)
+ spot(-2.35,5.9,-31,0xffce8c,33,15)
  spot(.76,5.34,7.44,0xffdda1,11,9)
  // Instanced flames and camera-facing light falloff.
  const sparks=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:halo,opacity:.33,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}),embers.length)
@@ -350,7 +368,7 @@ export function buildTomb(asset,unpack,report){
  {name:'水禽',at:[1.91,-14.1,-1.34,-.229],quote:'奇器珍怪',note:'觅食的铜鹤和天鹅取材于 K0007 陪葬坑。将它们置于江海旁是联想，古书未列出具体器物或陈放地点。'},
  {name:'宫观',at:[-.63,-21.55,-1.25,-.162],eye:3.41,quote:'宫观',note:'小型殿阁借鉴地面建筑的灰瓦与朱柱。为呈现古书中的宫观而采用缩景，原有建筑的形制、尺度和数量未知。'},
  {name:'羡门',at:[0,-23.28,0,.162],quote:'闭中羡，下外羡门',note:'羡是通向墓室的通道。文献提及封闭墓道，眼前的门扇、四座阙台和壁画是参照复原图所作的设计。'},
- {name:'礼器',at:[16.03,2.29,-1.2,-.13],quote:'奇器珍怪',note:'沿侧廊可见鼎、玉璧与漆匣。这里借同时期器物类型表现随葬陈设，数量和组合尚无发掘证据。'},
+ {name:'礼器',at:[16.03,2.29,-1.2,-.13],quote:'奇器珍怪',note:'铜鼎造型参考百戏俑坑出土的秦青铜鼎，放大展示双耳和三足。礼器、玉璧与漆匣的陈列为推想。'},
  {name:'灯烛',at:[.58,17.46,-.86,-.155],quote:'人鱼膏为烛',note:'司马迁写到希望灯火长久不灭。“人鱼”所指仍有争议，铜灯造型、数量、光色和今天的状态都无法由文字确定。'}
  ]
  function walkable(x,z){
@@ -358,7 +376,8 @@ export function buildTomb(asset,unpack,report){
    if(z< -32.6&&z> -34&&[3,7.5,9,13.7].some(v=>abs(v-abs(x))<.68))return false
    x=abs(x);z=abs(z)
    if(x>2.54&&x<4.05&&z>21.18&&z<33.95)return false
-   if(x>=1.93&&x<=12.19&&abs(z-8.76)<.691)return true
+   if(x>=1.76&&x<=12.19&&abs(z-8.76)<(x<2.46?.51:.691))return true
+   if(z>=5.86&&z<=10.61&&x>1.91&&x<2.59)return false
    if(x>=23.7||z>=39.05||x<2.45&&z<4.76)return false
    if(x>2.53&&x<11.96&&z>9.44&&z<21.6||x>5.86&&x<11.86&&z<8.08)return false
    if(x>3.95&&x<13.06&&z>20.99&&z<33.08)return false
@@ -368,8 +387,18 @@ export function buildTomb(asset,unpack,report){
    if(z>10&&Math.hypot(x-2.46,(z+2)%4-2)<.33)return false
    return !(z>2&&Math.hypot(x-22.9,z%8-4)<.69)
  }
- if(!asset)return {scene,embers}
+ function height(x,z){
+   x=abs(x);z=abs(z)
+   const stair=min(1.6,max(0,(10.42-z)*.373))
+   if(x>=1.76&&x<=12.19&&abs(z-8.76)<.691){
+     const t=min(1,(x-1.76)/.53)
+     return stair*(1-t)+bridge(x)*t
+   }
+   return x<=2.08||x<3.72&&z<6.01?stair:0
+ }
+ if(!asset)return {scene,embers,walkable,height,stops}
  field.lamps.set(embers,cover)
+ installAperture(scene,field)
  // Let people walk while the texture files and the lighting package stream in.
  const resources=[...pending,field.ready.then(()=>field.active&&field.lamps.active)]
  let complete=0,missing=false
@@ -385,7 +414,7 @@ export function buildTomb(asset,unpack,report){
  get hasField(){return field.active},spawn:stops[0].at,walkable,cutaway(open){
    if(cover.visible===!!open){relief.invalidate();beam.shadow.needsUpdate=true}
    cover.visible=!open
- },height(x,z){if(abs(x)>=2.06&&abs(x)<12.19&&abs(abs(z)-8.76)<.691)return bridge(abs(x));return (abs(x)<=2.08||abs(x)<3.72&&abs(z)<6.01)?min(1.6,max(0,(10.42-abs(z))*.373)):0},
+ },height,
  update(t,camera){
    field.update(t)
    flicker.value=t

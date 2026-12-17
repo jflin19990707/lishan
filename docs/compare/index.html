@@ -28,18 +28,23 @@ footer{margin-top:14px;font-size:13px;color:#bba890}
 #note{color:#f0dbbc;font-size:14px}
 @media(max-width:680px){main{width:95vw}header{gap:6px}header img{width:25px}h1{letter-spacing:.06em}a{padding:5px 9px;font-size:12px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 12px}button{font-size:13px}footer{align-items:start;flex-direction:column;gap:6px}#bar:after{width:32px;height:32px;font-size:14px}}
 #switch{display:flex;align-items:center;gap:12px;border-left:1px solid #62533f;padding-left:16px;white-space:nowrap;color:#dbc6a5;font-size:13px}
-#switch button{font-size:13px;color:#c8bca9;padding:4px 10px;border:0;border-radius:5px}
-#switch button[aria-pressed=true]{color:#2e2017;background:#ebd4aa}
-#switch div{display:flex;gap:2px;padding:2px;border:1px solid #7e684a;border-radius:7px}
+#switch button,#distance button{font-size:13px;color:#c8bca9;padding:4px 10px;border:0;border-radius:5px}
+#switch button[aria-pressed=true],#distance button[aria-pressed=true]{color:#2e2017;background:#ebd4aa}
+#switch div,#distance{display:flex;gap:2px;padding:2px;border:1px solid #7e684a;border-radius:7px}
 footer{gap:18px}
 #help{font-size:12px;color:#bba890;margin-top:4px}
 @media(max-width:916px){nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}nav button{font-size:13px}footer{flex-direction:column-reverse;align-items:start;gap:11px}#switch{padding:0;border:0}}
 @media(max-width:545px){nav{grid-template-columns:repeat(4,1fr)}main{padding-top:14px}#note{font-size:13px}nav button{font-size:12px}}
+#switch[hidden]{display:none}
+#distance{display:flex;flex:none}
+#distance button{white-space:nowrap}
+@media(max-width:600px){#distance{padding:1px}#distance button{font-size:12px;padding:4px 7px}header a{font-size:11px;padding:5px 8px}h1{font-size:17px}header img{width:20px}}
+@media(max-width:384px){header{flex-wrap:wrap}header img{display:none}header h1{font-size:15px;letter-spacing:.02em}#distance button{padding:3px 5px}header a{padding:4px 6px}}
 </style>
 </head>
 <body>
 <main>
-<header><img src="../seal.svg" alt=""><h1>地宫光影对照</h1><a id="enter" href="../#tomb/overview">进入此机位 ↗</a></header>
+<header><img src="../seal.svg" alt=""><h1>地宫光影对照</h1><div id="distance" role="group" aria-label="取景距离"><button id="wide" aria-pressed="true">全景</button><button id="near" aria-pressed="false">近看</button></div><a id="enter" href="../#tomb/overview">进入此机位 ↗</a></header>
 <nav aria-label="选择对照画面"></nav>
 <figure aria-label="地宫同机位版本对照">
 <img id="now" alt="新版"><img id="old" alt="左侧版本">
@@ -47,7 +52,7 @@ footer{gap:18px}
 <div id="bar"></div>
 <input aria-label="左右拖动对比，向左显示更多新版" type="range" min="0" max="100" value="42">
 </figure>
-<footer><div><div id="note" aria-live="polite"></div><div id="help">左右拖动比较同机位实机截图。进入主室后点「近看」查看细节。布局与陈设为文献推想。</div></div>
+<footer><div><div id="note" aria-live="polite"></div><div id="help">拖动分隔线比较同机位实机截图。点「近看」比较局部。主墓室陈设为文献推想。</div></div>
 <div id="switch">左侧画面<div><button data-prefix="before">初版</button><button data-prefix="prior" aria-pressed="true">上一版</button></div></div>
 </footer>
 </main>
@@ -67,29 +72,56 @@ const items=[
  [11,'灯烛','12','比较灯盘下方的投影和灯芯旁的亮边，近看可见油面与卷纹。']
 ]
 const $=s=>document.querySelector(s),nav=$('nav'),control=$('input')
-let selection=0,baseline='prior'
-function photo(file){return file+'?v=5'}
+const details=[
+ '沿地面看灯盘和石板边缘的阴影。两侧石栏将视线引向椁台。',
+ '观察椁盖和阶边的高光，以及两翼殿阁与河道之间的明暗层次。',
+ '岩岸的凹处受反弹光照亮，比较朱柱的倒影和山石的暗部。',
+ '看玉环内侧与铜铺首的明暗过渡，漆面保留周围灯火的颜色。',
+ '观察锦纹、漆棺边沿及玉饰之间的阴影。开启椁盖为虚拟剖视。',
+ '对照日轮边缘的铜圈、星珠和漆绘上的光泽。',
+ '从眼睑看到唇边的细线，再比较冠下发丝、耳廓与交领投影。',
+ '旧版以圆片表示翅羽。新版每片羽毛沿翼面弯曲，羽轴间留下细小阴影。',
+ '比较瓦当上的卷云纹、叠压的筒瓦和檐下承托的阴影。',
+ '看兽面铺首和相互套合的衔环、扣钮，以及它们在门扇上的投影。',
+ '沿双耳看腹部两道交错的纹带和三足上的兽面。纹样与尺寸为展陈推演。',
+ '观察卷纹下方的暗面和盘沿内壁，留意灯火映在油面上的亮点。'
+]
+let selection=0,baseline='prior',closeup=false
+function photo(file){return file+'?v=7'}
 function show(i){
  selection=i
  const [n,title,part,caption]=items[i]
- $('#now').src=photo(n===1?'../media/chamber.jpg':'after'+n+'.jpg')
- $('#old').src=photo(baseline+n+'.jpg')
- $('#left').textContent=baseline==='before'?'初版':'上一版'
- $('#note').textContent=caption
- $('#enter').href='../#tomb'+(part?'/'+part:'')
+ const previous=closeup?'oldstudy':baseline
+ $('#now').src=photo(closeup?'study'+n+'.jpg':n===1?'../media/chamber.jpg':'after'+n+'.jpg')
+ $('#old').src=photo(previous+n+'.jpg')
+ $('#left').textContent=previous==='before'?'初版':'上一版'
+ $('#note').textContent=closeup?details[n]:caption
+ $('#enter').href='../#tomb'+(closeup?'/'+(part||'1')+'/detail':part?'/'+part:'')
+ $('#switch').hidden=closeup
+ $('#wide').setAttribute('aria-pressed',String(!closeup))
+ $('#near').setAttribute('aria-pressed',String(closeup))
+ $('#now').alt=title+(closeup?'近景':'全景')+' · 新版'
+ $('#old').alt=title+(closeup?'近景':'全景')+' · '+$('#left').textContent
  Array.from(nav.children).forEach((node,k)=>node.setAttribute('aria-pressed',String(k===i)))
  document.querySelectorAll('#switch button').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.prefix===baseline)))
 }
 document.querySelectorAll('#switch button').forEach(button=>button.onclick=()=>{baseline=button.dataset.prefix;show(selection)})
-items.forEach(([,label,part],i)=>{
+function select(i,near){
+ closeup=near
+ show(i)
+ if(location.protocol!=='file:')history.replaceState(null,'','#'+(items[i][2]||'1')+(near?'/detail':''))
+}
+$('#wide').onclick=()=>select(selection,false)
+$('#near').onclick=()=>select(selection,true)
+items.forEach(([,label],i)=>{
  const button=document.createElement('button')
- button.textContent=label;button.onclick=()=>{show(i);if(location.protocol!=='file:')history.replaceState(null,'','#'+(part||'1'))};nav.append(button)
+ button.textContent=label;button.onclick=()=>select(i,closeup);nav.append(button)
 })
 control.oninput=()=>{
  $('figure').style.setProperty('--split',control.value+'%')
  $('#left').hidden=+control.value<18;$('#right').hidden=+control.value>82
 }
-function locate(){const hash=location.hash.slice(1);show(hash?Math.max(0,items.findIndex(([n,,part])=>hash===part||Number(hash)===n+1)):0)}
+function locate(){const [hash,view]=location.hash.slice(1).split('/');closeup=view==='detail';show(hash?Math.max(0,items.findIndex(([n,,part])=>hash===part||Number(hash)===n+1)):0)}
 addEventListener('hashchange',locate)
 locate()
 </script>

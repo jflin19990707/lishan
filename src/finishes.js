@@ -6,7 +6,7 @@ import {gridGLSL,roomIrradiance,boxCorrection} from './radiance.js'
 import {finishes,surfaceCode,surfaceNormal} from './surfaces.js'
 
 export function createFinishes(asset,field){
- if(!asset)return {material:(color,opts)=>new T.MeshStandardMaterial({color,...opts})}
+ if(!asset)return {material:(color,opts,style='lacquer')=>new T.MeshStandardMaterial({color,metalness:finishes[style][3],...opts})}
  const loader=new T.ImageLoader(),sets=new Map(),pending=[]
  function load(file,base,color=false){
    // Ensure that a late or missing JPEG never produces a black render.
@@ -35,6 +35,7 @@ export function createFinishes(asset,field){
    const m=new T.MeshStandardMaterial({color,roughness,metalness,normalMap:normal,normalScale:new T.Vector2(gain,gain),...opts})
    m.defines['FINISH_'+style.toUpperCase()]=1
    if(name.startsWith('qin_'))m.defines.CRAFT_MAP=1
+   if(m.vertexColors&&m.side===T.DoubleSide)m.defines.LOCAL_APERTURE=1
    m.customProgramCacheKey=()=>'room-pbr'
    m.onBeforeCompile=s=>{
      Object.assign(s.uniforms,field.lamps.uniforms,field.reflections)
@@ -44,15 +45,32 @@ export function createFinishes(asset,field){
      s.uniforms.pigment={value:pigment}
      s.uniforms.finish={value:finish}
      s.uniforms.surf={value:new T.Vector3(1/size,1/mean,roughMean)}
-     s.vertexShader='varying vec3 site;varying float vertical;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+     s.vertexShader=`
+       #ifdef LOCAL_APERTURE
+         attribute vec4 shelter;
+         varying vec4 aperture;
+       #endif
+       varying vec3 site;varying float vertical;
+       `+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
        vec4 anchor=vec4(transformed,1.);
        vertical=0.;
        #ifdef USE_INSTANCING
          vertical=step(max(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)),length(instanceMatrix[1].xyz));
          anchor=instanceMatrix*anchor;
        #endif
+       #ifdef LOCAL_APERTURE
+         vec3 offsetNormal=shelter.xyz;
+         #ifdef USE_INSTANCING
+           offsetNormal=mat3(instanceMatrix)*offsetNormal;
+         #endif
+         aperture=vec4(mat3(modelMatrix)*offsetNormal,shelter.w);
+       #endif
        site=(modelMatrix*anchor).xyz;`)
-     s.fragmentShader=lampGLSL+gridGLSL+'uniform bool linearOutput; varying vec3 site;varying float vertical; uniform sampler2D pigment,finish; uniform vec3 surf;\n'+s.fragmentShader
+     s.fragmentShader=lampGLSL+gridGLSL+`
+       #ifdef LOCAL_APERTURE
+         varying vec4 aperture;
+       #endif
+       `+'uniform bool linearOutput; varying vec3 site;varying float vertical; uniform sampler2D pigment,finish; uniform vec3 surf;\n'+s.fragmentShader
        .replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceCode)
        .replace('#include <roughnessmap_fragment>',`
           float roughnessFactor=clamp(coatRough,.17,.97);`)

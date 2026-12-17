@@ -40,7 +40,7 @@ export function localReflections(scene,renderer,field){
  const cube=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType})
  const probe=new T.CubeCamera(.055,64,cube)
  const water=scene.getObjectByName('江海镜面')
- const inspection=scene.children.find(c=>c.isSpotLight&&c.castShadow)
+ const inspection=scene.getObjectByName('随身提灯')
  const u=field.reflections
  let active=-1,building=-1,face=0
  const limit=navigator.maxTouchPoints>1?2:5

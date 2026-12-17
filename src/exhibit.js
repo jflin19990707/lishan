@@ -153,7 +153,7 @@ async function getMedia(file){
    for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i)
    return new Response(bytes)
  }
- const res=await fetch('media/'+file+(['irradiance.bin','lamps.bin'].includes(file)?'?v=5':''))
+ const res=await fetch('media/'+file+(['irradiance.bin','lamps.bin'].includes(file)?'?v=7':''))
  if(!res.ok)throw new Error(file+' HTTP '+res.status)
  return res
 }

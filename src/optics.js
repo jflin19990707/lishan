@@ -31,7 +31,8 @@ const haloShader=`
 
 const contactShader=`
  varying vec2 vUv;
- uniform sampler2D distances;
+ uniform sampler2D distances,color;
+ uniform bool localTransport;
  uniform float seed;
  uniform vec2 clipPlanes,projection,texel;
  vec3 positionAt(vec2 uv){
@@ -41,7 +42,7 @@ const contactShader=`
  }
  // Reconstruct a foreground normal from the more continuous side of each
  // depth discontinuity. Sample a spiral with a radius in view-space metres.
- float occlusion(vec2 uv,vec3 p,float noise){
+ vec4 gather(vec2 uv,vec3 p,float noise){
    vec3 a=positionAt(uv+vec2(texel.x,0.))-p;
    vec3 b=p-positionAt(uv-vec2(texel.x,0.));
    vec3 c=positionAt(uv+vec2(0.,texel.y))-p;
@@ -51,23 +52,41 @@ const contactShader=`
    // More taps close to folds and small objects, less distant darkening.
    vec2 reach=.5/projection*min(.31,.63/-p.z);
    float sum=0.,nearby=0.;
+   vec3 diffuse=vec3(0.);
    for(int i=0;i<SAMPLES;i++){
      float r=(float(i)+.52)/float(SAMPLES);
      vec2 delta=dir*(reach*r*r+texel*1.25);
-     vec3 q=positionAt(uv+floor(delta/texel+.5)*texel)-p;
+     vec2 sampleUV=uv+floor(delta/texel+.5)*texel;
+     if(any(greaterThan(abs(sampleUV-.5),vec2(.4999))))continue;
+     vec3 q=positionAt(sampleUV)-p;
      float len2=dot(q,q);
      float above=max(0.,(dot(N,q)-.0019)*inversesqrt(.000004+len2)-.076);
      sum+=above*(1.-smoothstep(.0,.50,len2));
      nearby+=above*max(0.,1.-len2*48.);
+     // Nearby secondary light at sub-probe scale, including the moving
+     // lantern. Reject back-facing emitters and rays behind occluders.
+     if(localTransport&&above>.04&&len2>.00016&&len2<.58){
+       vec3 center=p+q;
+       vec3 sx=positionAt(sampleUV+vec2(texel.x,0.))-center;
+       vec3 sy=positionAt(sampleUV+vec2(0.,texel.y))-center;
+       vec3 sourceN=cross(sx,sy);
+       float facing=max(0.,dot(sourceN,-q)*inversesqrt(max(1e-24,dot(sourceN,sourceN)*len2)));
+       vec3 mid=positionAt(.5*(uv+sampleUV));
+       float visible=1.-smoothstep(.018,.036+sqrt(len2)*.24,mid.z-(p.z+.5*q.z));
+       vec3 source=texture2D(color,sampleUV).rgb;
+       float power=above*facing*visible*(1.-smoothstep(.08,.58,len2));
+       diffuse+=power*source/(1.+1.8*max(max(source.r,source.g),source.b));
+     }
      dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
    }
-   return max(.23,exp(-(4.6*sum+3.6*nearby)/float(SAMPLES)));
+   float ao=max(.19,exp(-(4.82*sum+3.85*nearby)/float(SAMPLES)));
+   return vec4(ao,diffuse*(3.8/float(SAMPLES)));
  }
  void main(){
    vec2 uv=(floor(vUv/texel)+.5)*texel;
    vec3 p=positionAt(uv);
    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+seed);
-   gl_FragColor=vec4(occlusion(uv,p,noise),-p.z,0.,1.);
+   gl_FragColor=gather(uv,p,noise);
  }`
 
 // Bilateral upsampling suppresses noise without bleeding shadow across edges.
@@ -152,23 +171,24 @@ const resolveShader=`
    vec2 size=vec2(textureSize(contacts,0));
    vec2 ij=floor(vUv*size);
    float total=.025,weights=.025;
-   vec3 reflected=vec3(0.);
+   vec3 reflected=vec3(0.),bleed=vec3(0.);
    float norm=.001;
    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
      vec2 uv=(ij+vec2(float(x),float(y))+.5)/size;
-     vec2 sampleAO=texture2D(contacts,uv).rg;
+     vec4 sampleAO=texture2D(contacts,uv);
      vec4 atmosphere=texture2D(airLight,uv);
      vec2 offset=(uv-vUv)*size;
-     float dz=(z-sampleAO.g)/(.012+.009*z);
+     float dz=(z-atmosphere.a)/(.012+.009*z);
      float w=1./(1.+1.72*dot(offset,offset)+dz*dz);
-     weights+=w;total+=w*sampleAO.r;
+     weights+=w;total+=w*sampleAO.r;bleed+=w*sampleAO.gba;
      float edge=(z-atmosphere.a)/(.026+.033*z);
      float weight=1./(1.+1.6*dot(offset,offset)+edge*edge);
      reflected+=weight*atmosphere.rgb;norm+=weight;
    }
    float ao=total/weights;
    vec3 source=texture2D(color,vUv).rgb;
-   vec3 c=source+reflected/norm;
+   vec3 response=min(vec3(.56),.048+.69*sqrt(max(vec3(0.),source)));
+   vec3 c=source+reflected/norm+response*bleed/weights;
    float visibility=mix(ao,1.,smoothstep(.84,3.,max(c.r,c.g)));
    c*=visibility;
    c+=.106*texture2D(glow,vUv).rgb+.126*texture2D(glowWide,vUv).rgb;
@@ -239,7 +259,7 @@ function createPasses(lightweight,field){
  const blur={color:{value:null},threshold:{value:true},stepSize:{value:new T.Vector2()}}
  const halo=new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader:haloShader,uniforms:blur,depthTest:false,depthWrite:false,toneMapped:false}))
  const contacts=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
- const optics={memory:{value:0},history:{value:null},airLight:{value:airLight.texture},roomField:field.grid,bounce:field.strength,
+ const optics={localTransport:{value:false},memory:{value:0},history:{value:null},airLight:{value:airLight.texture},roomField:field.grid,bounce:field.strength,
    air:{value:true},reflectSurface:{value:true},seed:{value:0},eye:{value:new T.Matrix4()},contacts:{value:contacts.texture},color:{value:frame.texture},distances:{value:distances},glow:{value:chain[1].texture},glowWide:{value:chain[2].texture},
    texel:{value:new T.Vector2()},clipPlanes:{value:new T.Vector2()},projection:{value:new T.Vector2()},
    toPrevious:{value:new T.Matrix4()},moving:{value:false},torch:{value:false},
@@ -274,6 +294,7 @@ function createPasses(lightweight,field){
    optics.eye.value.copy(camera.matrixWorld)
    optics.air.value=settings.air&&field.active
    optics.reflectSurface.value=settings.reflection&&!fast
+   optics.localTransport.value=settings.bounce&&!fast&&(fine||!lightweight)
    camera.projectionMatrix.elements[8]+=jitter[0]*2/w
    camera.projectionMatrix.elements[9]+=jitter[1]*2/h
    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
@@ -290,7 +311,7 @@ function createPasses(lightweight,field){
      renderer.setRenderTarget(dst);halo.render(renderer);source=dst
    }
    optics.clipPlanes.value.set(camera.near,camera.far)
-   lantern??=scene.children.find(light=>light.isSpotLight&&light.castShadow)
+   lantern??=scene.getObjectByName('随身提灯')
    optics.torch.value=!!(settings.lantern&&lantern?.intensity&&lantern.shadow.map)
    if(optics.torch.value){
      optics.lampMatrix.value.multiplyMatrices(lantern.shadow.matrix,camera.matrixWorld)

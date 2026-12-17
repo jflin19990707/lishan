@@ -6,7 +6,19 @@
 
 主墓室尚未发掘。这里将《史记》里的天文、地理、宫观百官和随葬器物分成 12 个观察点。俯瞰与剖视采用虚拟机位，走动后回到地面。点「位置与尺度」可比较两种物探解释，详见[考据与差异](考据.md)。
 
-[拖动查看 12 组同机位画面对照](https://jflin19990707.github.io/lishan/compare/) · [星象藻井](https://jflin19990707.github.io/lishan/#tomb/6) · [漆木外椁](https://jflin19990707.github.io/lishan/#tomb/4) · [水银江海](https://jflin19990707.github.io/lishan/#tomb/3) · [礼器](https://jflin19990707.github.io/lishan/#tomb/11)
+[12 个机位的全景与近景对照](https://jflin19990707.github.io/lishan/compare/) · [星象藻井](https://jflin19990707.github.io/lishan/#tomb/6) · [漆木外椁](https://jflin19990707.github.io/lishan/#tomb/4) · [水银江海](https://jflin19990707.github.io/lishan/#tomb/3) · [礼器](https://jflin19990707.github.io/lishan/#tomb/11)
+
+## 雕塑与建筑
+
+[![百官近景，冠下发丝与交领上的残彩](docs/compare/study6.jpg)](https://jflin19990707.github.io/lishan/compare/#7/detail)
+
+[百官](https://jflin19990707.github.io/lishan/compare/#7/detail) · [铜鹤](https://jflin19990707.github.io/lishan/compare/#8/detail) · [宫观](https://jflin19990707.github.io/lishan/compare/#9/detail) · [门扇铺首](https://jflin19990707.github.io/lishan/compare/#10/detail) · [铜鼎](https://jflin19990707.github.io/lishan/compare/#11/detail)
+
+对照页用相同的摄像机位置、视野和分辨率拍摄两个版本。在「近看」下拖动分隔线，可以逐处比较眼睑、翼羽、瓦当和金属浮雕。
+
+- 32 尊文官俑采用四组面貌，眼睑、唇线、须眉、耳廓、冠带和交领随曲面起伏。百官机位附近四尊各约 5.1 万个三角面，其余各约 1.7 万个。比例与面貌由程序塑形。
+- 殿阁和门阙共 40 处屋顶，复用三种屋面网格。筒瓦、板瓦、卷云纹瓦当、檐椽与梁下承托分别成形。桥面接在椁台两侧的石阶上，低栏在四处桥头断开。
+- 铜鹤的羽片、羽轴、爪趾和云纹踏板取意于[秦铜鹤](https://www.bmy.com.cn/impor_collections/421.html)。[秦陵大鼎](https://www.bmy.com.cn/impor_collections/407.html)在展台上放大展示，双耳、腹壁纹带和三足纹饰含艺术推演。羡门的兽面铺首、衔环和扣钮为创作。
 
 ## 材质与光照
 
@@ -16,7 +28,9 @@
 
 - **表面**　地宫使用 9 组贴图表现 10 种材质，首次进入加载约 12.6 MiB。漆层下的木纹、金属的磨损与氧化、织锦的经纬和陶俑上的颜料分别着色。铺地逐块建模，接缝、倒角和缺口会打断反光。见[贴图来源与制作](MATERIALS.md)。
 - **灯火**　84 盏固定油灯按灯芯位置计算阴影，靠近外椁的 10 盏另有开盖时的阴影数据。运行时按位置选取附近的灯，以表面朝向和粗糙度计算反光。随身提灯可移动并实时投影。
-- **间接光**　以约 20 厘米的体素表示主室，从 128,000 个空间采样点各投出 256 条射线，估算六个方向的漫反射与遮挡。光照和灯影数据压缩后合计约 5.6 MiB。开盖和提灯不会改变预计算的空间反弹光。
+- **漫反射**　把主室和藻井划分为边长约 20 厘米的体素，分别计算朝向不同的外露面。每个面沿半球投出 32 条射线求出可见的相邻表面，利用这些路径计算三次漫反射。将颜色和遮挡写入 64 × 24 × 100 的空间网格，每个有效位置取样 256 个方向，近地面布点更密集。
+- **雕塑遮挡**　另外对 15 个共享网格的 270,198 个顶点做三角面求交，记录周围 17 厘米内的遮挡和受光方向。眼睑、羽片与瓦垄等小于体素的凹处也能得到与形状相符的暗部。压缩后的全室间接光、顶点数据和灯影共约 6.3 MiB。
+- **动态补光**　桌面均衡、精细模式和移动端精细模式按画面深度及表面朝向估算近距离反光。可看见随身提灯照亮的器物把颜色带到相邻表面。离开视野的细节无法参与这一步。开盖和提灯不会改变预计算的全室反弹光。人物和檐下有辅助展陈光，便于观察。
 - **倒影**　主室有 22 个局部环境采样位置，靠近时才分帧生成反射贴图，与全室反射混合。漆木和石面叠加屏幕空间反射，画面外的物体只能由环境贴图近似。水银用镜像相机单独渲染，按深度修正岸边的倒影。
 - **成像**　在支持浮点渲染的设备上，移动时将上一帧的像素投到当前画面，检查深度与邻域颜色，减少细线闪烁。跳转机位时清空历史。六处器物与人物近景按焦距柔化远景，常规行走保留全景清晰度。
 
@@ -29,7 +43,7 @@
 ### 地宫光影
 
 - 点右上角「光影」或按 L 调整曝光和画质。按 F 或点「随身提灯」照亮眼前的细节，移动时会改变投影方向。
-- 「间接光」控制预计算的反弹光。「灯火散射」控制薄雾中的光。「漆面倒影」控制漆木与石面的屏幕空间反射，水银倒影独立渲染。
+- 「间接光」控制预计算的反弹光及近处的动态补光。「灯火散射」控制薄雾中的光。「漆面倒影」控制漆木与石面的屏幕空间反射，水银倒影独立渲染。
 - 默认为均衡画质。流畅模式降低分辨率，停用局部环境采样、屏幕空间反射、时域抗锯齿及景深。精细模式提高采样分辨率上限和近处灯影的采样数。设备不支持相应渲染功能时，面板会隐藏或停用对应选项。
 
 ## 地表游览
@@ -56,10 +70,10 @@
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-首次开发运行 `npm ci`。修改地宫几何或灯位后先运行 `npm run bake`，更新 `docs/media/irradiance.bin` 和 `docs/media/lamps.bin`。只修改面板、成像或其他展区可跳过烘焙。运行 `npm run build`，将生成的 `docs/app.js` 一同提交。GitHub Pages 使用 main 分支下的 `docs/`。运行 `npm run offline` 可生成单文件离线版 Lishan.html。HTML 和样式位于 `docs/index.html`，模型、图像、影片及通行网格位于 `docs/media/`。
+首次开发运行 `npm ci`。修改地宫几何或灯位后先运行 `npm run bake`，更新 `docs/media/irradiance.bin` 和 `docs/media/lamps.bin`。只修改面板、成像或其他展区可跳过烘焙。用 `npm run check` 检查模型与光照数据的匹配、机位和通行路径。运行 `npm run build`，将生成的 `docs/app.js` 一同提交。GitHub Pages 使用 main 分支下的 `docs/`。运行 `npm run offline` 可生成单文件离线版 Lishan.html。HTML 和样式位于 `docs/index.html`，模型、图像、影片及通行网格位于 `docs/media/`。
 
-- `src/tomb.js` 构建主室，`src/casket.js` 和 `src/relief.js` 分别构建棺椁与水银山河，`src/officials.js` 和 `src/birds.js` 生成文官俑与水禽。`src/stonework.js` 和 `src/oilStand.js` 构建石作与铜灯。`src/below.js` 和 `src/closeups.js` 负责地下漫游和近看。
-- `src/firmament.js` 和 `src/roofs.js` 生成藻井、星象与殿阁瓦作。`tools/bake.mjs` 和 `tools/lamps.mjs` 根据主室几何和灯位生成光照数据。
+- `src/tomb.js` 构建主室，`src/casket.js` 和 `src/relief.js` 分别构建棺椁与水银山河，`src/officials.js` 和 `src/birds.js` 生成文官俑与水禽。`src/stonework.js` 和 `src/oilStand.js` 构建石作与铜灯。`src/threshold.js` 和 `src/ding.js` 生成门饰、石阶侧栏和铜鼎。`src/below.js` 和 `src/closeups.js` 负责地下漫游和近看。
+- `src/firmament.js` 和 `src/roofs.js` 生成藻井、星象与殿阁瓦作。`tools/bake.mjs` 通过 `tools/lamps.mjs`、`tools/transport.mjs`、`tools/aperture.mjs` 分别处理灯影、漫反射和局部遮挡。
 - `src/surfaces.js`、`src/finishes.js` 定义材质。`src/lamps.js`、`src/radiance.js` 和 `src/reflectionBays.js` 处理灯影、间接光和局部反射。`src/scattering.js`、`src/optics.js` 处理倒影、薄雾、深度遮蔽和成像。`src/lightControls.js` 控制光影面板和提灯。
 - `src/walkfinish.js` 负责地表漫游的材质细节。
 - `src/pit.js` 和 `src/pitSculpt.js` 生成一号坑局部，`src/bronze.js` 生成二号铜车马。
