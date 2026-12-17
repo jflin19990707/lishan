@@ -4,18 +4,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const birdModels=new Map()
-const material=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:30,specular:0xb6a279,emissive:0x110d06})
-material.onBeforeCompile=s=>{
- s.vertexShader='varying vec3 metalPoint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmetalPoint=position;')
- s.fragmentShader='varying vec3 metalPoint;\n'+s.fragmentShader.replace('#include <color_fragment>',`
- #include <color_fragment>
- vec3 k=metalPoint*55.;
- float p=sin(k.x+sin(k.z*2.))+cos(k.y*1.4+k.z)+.7*sin(3.*k.y+2.*k.x);
- float f=fract(sin(dot(floor(metalPoint*950.),vec3(117.,331.,257.)))*246.7);
- diffuseColor.rgb*=.83+.23*f+.055*p;
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,1.2,1.5),.82*smoothstep(.95,2.6,p+f*.38));
- `)
-}
 function sculptBird(kind){
  const crane=kind!=='swan',up=kind==='craneUp'
  const {sin,cos,PI}=Math,parts=[]
@@ -137,7 +125,7 @@ function sculptBird(kind){
  bird.translate(0,-bird.boundingBox.min.y,0)
  return bird
 }
-export function addBird(scene,kind,x,y,z,yaw,scale=1){
+export function addBird(scene,kind,x,y,z,yaw,scale,material){
  if(!birdModels.has(kind))birdModels.set(kind,sculptBird(kind))
  const bird=new T.Mesh(birdModels.get(kind),material)
  bird.position.set(x,y,z);bird.rotation.y=yaw;bird.scale.setScalar(scale)

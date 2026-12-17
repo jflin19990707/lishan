@@ -8,7 +8,7 @@ const zones={
  pit:['一号兵马俑坑','陵园东侧　·　东端局部复原',buildPit],
  bronze:['二号铜车马','封土西侧出土　·　虚拟展台',buildBronze]
 }
-export function createBelow(host,renderer,active,change){
+export function createBelow(host,renderer,active,change,asset){
  let zoom=0,elevated=false,zone,kind,drag,padPointer,x=0,z=0,yaw=0,tilt=0,y=0,last=0,anchor=-1,dirty=true
  const views={},keys=new Set(),stick=[0,0],pad=$('bStick'),c=new T.PerspectiveCamera(64,1,.035,185)
  const clamp=p=>Math.min(1.41,Math.max(-1.42,p))
@@ -40,7 +40,7 @@ export function createBelow(host,renderer,active,change){
     list.scrollLeft=item.offsetLeft-list.clientWidth*.5+item.offsetWidth*.5
  }
  function open(k,which=0){
-   kind=k;zone=views[k]??=zones[k][2]()
+   kind=k;zone=views[k]??=zones[k][2](asset)
    body.dataset.room=k
    $('bTitle').textContent=zones[k][0];$('bBadge').textContent=zones[k][1]
    for(let b of document.querySelectorAll('#rooms button'))b.classList.toggle('sel',k===b.dataset.room)
@@ -106,7 +106,7 @@ export function createBelow(host,renderer,active,change){
     if(a||f){
        if(elevated){
          elevated=false;zone.cutaway?.(false)
-         if(zone.stops[anchor].cut){x=-1.9;z=6.87;yaw=-.44;tilt=.095;select(3)}
+         if(zone.stops[anchor].cut){[x,z,yaw,tilt]=zone.stops[3].at;select(3)}
          else {tilt=.08;select(0)}
          y=zone.height(x,z)+1.62
        }
@@ -127,7 +127,9 @@ export function createBelow(host,renderer,active,change){
     c.updateProjectionMatrix()
     zone.update(ms*.001,c)
     if(dirty)renderer.shadowMap.needsUpdate=true
-    renderer.render(zone.scene,c);dirty=false
+    if(zone.render)zone.render(renderer,c)
+    else renderer.render(zone.scene,c)
+    dirty=false
  }
  return {open,draw,clear(){clear();clean(false)},refresh(){dirty=true}}
 }

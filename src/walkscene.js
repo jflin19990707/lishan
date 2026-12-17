@@ -1,63 +1,21 @@
 import * as T from 'three'
 import {groves} from './foliage.js'
 import {addSky} from './walksky.js'
-
-// A seamless grain map, sampled at three world-space scales in the surface shader.
-function finishes(){
- let seed=173,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- const n=512,texels=new Uint8Array(n*n*4)
- for(let i=0;i<n*n;i++){let v=rand();texels.set([255*v,255*rand(),255*rand(),255],4*i)}
- const tex=new T.DataTexture(texels,n,n,T.RGBAFormat)
- tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
- const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
- mat.onBeforeCompile=shader=>{
-   shader.uniforms.stipple={value:tex}
-   shader.vertexShader='varying vec3 vPt;varying vec3 vFace;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPt=position;vFace=normal;')
-   shader.fragmentShader='varying vec3 vPt;varying vec3 vFace; uniform sampler2D stipple;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec3 f=abs(vFace);
-    bool ground=f.y>.84;
-    vec2 p=ground?vPt.xz:vec2(f.x>f.z?vPt.z:vPt.x,vPt.y);
-    vec3 base=diffuseColor.rgb;
-    bool straw=base.g>base.b*1.59 && base.r<base.g*1.36;
-    bool red=base.r>base.g*2.4;
-    bool eave=base.b>=base.r;
-    vec2 grain=ground?p:(red?p*vec2(1.9,.17):p*vec2(1.,3.));
-    vec3 a=texture2D(stipple,grain*.162).rgb-.5;
-    vec3 b=texture2D(stipple,grain*.018).rgb-.5;
-    vec3 c=texture2D(stipple,p*.00145).rgb-.5;
-    float m=1.+dot(a,vec3(.26,.15,.09))+b.r*.15+c.g*.095;
-    if(ground){
-      m+=a.y*.29+b.g*.19+c.b*.12+texture2D(stipple,p*.00026).r*.22-.11;
-      if(straw){m+=a.z*.36+b.b*.38+c.r*.30; base*=vec3(.69,.71,.63);}
-      else if(!eave)base*=vec3(.89,.81,.73);
-      if(!straw&&base.r>.39&&abs(vPt.z)<13.){
-        float wav=.30*sin(.056*vPt.x)+.04*sin(.46*vPt.x);
-        m-=.125*(1.-smoothstep(.025,.13,abs(abs(vPt.z+wav)-.87)));
-      }
-    }else if(!eave&&!red){
-      m+=smoothstep(.93,.99,fract((p.y+b.r*.023)*6.5))*(-.083);
-    }
-    if(eave)base*=vec3(.72,.69,.64);
-    if(red)base*=vec3(.80,.76,.74);
-    diffuseColor.rgb=max(vec3(.005),base*m);
-   `)
- }
- return mat
-}
+import {finishes} from './walkfinish.js'
 
 export function buildWalkWorld(geo,detail,parts,wood){
  const scene=new T.Scene()
  scene.background=new T.Color(0xe5d7bc)
  scene.fog=new T.FogExp2(0xd8cbb6,.00046)
  addSky(scene)
- const hemi=new T.HemisphereLight(0xfffbfa,0xc6b197,1.58)
- const sun=new T.DirectionalLight(0xffdeaa,3.07)
+ const hemi=new T.HemisphereLight(0xdee9ff,0xb99d84,1.44)
+ const sun=new T.DirectionalLight(0xffe3be,3.30)
  scene.add(sun,hemi,sun.target)
  sun.castShadow=true
  const shadow=sun.shadow
- shadow.mapSize.set(2048,2048);shadow.bias=-.000095;shadow.normalBias=.032
+ shadow.mapSize.set(2048,2048);shadow.bias=-.000172;shadow.normalBias=.063
  Object.assign(shadow.camera,{left:-64,right:64,bottom:-64,top:64,near:1,far:310});shadow.camera.updateProjectionMatrix()
- const mat=finishes(),hero=[],tiles=new Map(),low=[]
+ const mat=finishes(geo),hero=[],tiles=new Map(),low=[]
  const [groups,pieces]=parts
  const lut=Array.from({length:256},(_,i)=>Math.round(T.ColorManagement.colorSpaceToWorking(new T.Color(i/255,0,0),T.SRGBColorSpace).r*255))
  const forest=groves(scene,wood,geo,lut)
@@ -117,9 +75,9 @@ export function buildWalkWorld(geo,detail,parts,wood){
  // Ground contact remains visible under the entrance roof, outside direct light.
  const c=document.createElement('canvas');c.width=c.height=96
  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(48,48,0,48,48,48)
- grad.addColorStop(0,'rgba(34,20,12,.54)');grad.addColorStop(.5,'rgba(34,20,12,.28)');grad.addColorStop(1,'rgba(34,20,12,0)')
+ grad.addColorStop(0,'rgba(19,12,8,.8)');grad.addColorStop(.5,'rgba(19,12,8,.38)');grad.addColorStop(1,'rgba(19,12,8,0)')
  ctx.fillStyle=grad;ctx.fillRect(0,0,96,96)
- const pad=new T.Mesh(new T.PlaneGeometry(.97,.63),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),depthWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1}))
+ const pad=new T.Mesh(new T.PlaneGeometry(1.14,.86),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),depthWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1}))
  pad.rotation.x=-Math.PI/2;scene.add(pad)
  const sunVec=new T.Vector3(114,54,93)
  function center(x,y,h,angle){
@@ -134,7 +92,7 @@ export function buildWalkWorld(geo,detail,parts,wood){
       let dist=chunk.geometry.boundingSphere.distanceToPoint(sun.target.position)
       chunk.castShadow=dist<150;chunk.visible=dist<1210
     }
-    pad.position.set(x,h+.027,-y)
+    pad.position.set(x,h+.034,-y)
  }
  return {scene,center}
 }

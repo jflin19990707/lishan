@@ -106,18 +106,7 @@ function official(k){
  g.computeVertexNormals()
  return g
 }
-export function addOfficials(scene,placements){
- const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x090705})
- material.onBeforeCompile=s=>{
-   s.vertexShader='varying vec3 fired;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n fired=position;')
-   s.fragmentShader='varying vec3 fired;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec3 cell=fract(floor(fired*492.)*vec3(.1031,.103,.0973));
-    cell+=dot(cell,cell.yxz+33.33);
-    float speck=fract((cell.x+cell.y)*cell.z);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.138,.087),.086+smoothstep(.975,1.,speck)*.22);
-    diffuseColor.rgb*=.918+.157*speck;
-   `)
- }
+export function addOfficials(scene,placements,material){
  const form=new T.Object3D()
  for(let k=0;k<4;k++){
     const row=placements.filter((_,i)=>i%4===k)
