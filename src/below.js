@@ -54,8 +54,13 @@ export function createBelow(host,renderer,active,change,asset,unpack){
    if(kind==='tomb')jump(anchor,!study)
  }
  detail.onclick=toggleDetail
+ function reportLoading(done,total,missing){
+   const status=$('bStreaming')
+   status.hidden=done===total&&!missing
+   status.textContent=done<total?'加载材质与光影　'+done+' / '+total:missing?'部分材质或光影未加载，刷新可重试':''
+ }
  function open(k,which=0,close=false){
-   kind=k;zone=views[k]??=zones[k][2](asset,unpack)
+   kind=k;zone=views[k]??=zones[k][2](asset,unpack,reportLoading)
    lights.open(zone)
    body.dataset.room=k
    $('bTitle').textContent=zones[k][0];$('bBadge').textContent=zones[k][1]

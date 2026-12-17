@@ -95,6 +95,8 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 #rooms button{font-size:14px;padding:10px 23px}
 #below .sel{background:#f5e2bd;color:#442b18}
 .bLocation{top:103px;left:var(--pad);pointer-events:none;text-shadow:0 1px 8px #0a0908,0 1px 3px #000}
+#bStreaming{margin-top:5px;background:#100e0cc4;color:#fff0d8;font-size:clamp(10px,.9vw,13px);font-variant-numeric:tabular-nums;padding:4px 9px;width:fit-content;border-left:2px solid #b8935f;letter-spacing:.04em}
+#below:not([data-room=tomb]) #bStreaming{display:none}
 #bTitle{font-size:clamp(23px,2.2vw,42px);letter-spacing:.13em}
 #bBadge{font-size:12px;letter-spacing:.12em;color:#f6d69e;padding:4px 9px;border-left:2px solid #e6b77a;background:#14110ca1;display:inline-block;margin-top:8px}
 .bMore{top:101px;right:var(--pad);display:flex;gap:9px}
@@ -232,7 +234,7 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <div id="rooms" class="seg" aria-label="地下展区">
 <button data-room="tomb">地宫推想</button><button data-room="pit">一号俑坑</button><button data-room="bronze">铜车马</button>
 </div>
-<div class="bLocation"><h2 id="bTitle"></h2><span id="bBadge"></span></div>
+<div class="bLocation"><h2 id="bTitle"></h2><span id="bBadge"></span><div id="bStreaming" role="status" hidden></div></div>
 <div class="bMore"><button id="bHide">净览</button><button id="bLight" aria-controls="lightPanel" aria-expanded="false" hidden>光影</button><button id="bCompare">位置与尺度</button><button data-nav="journey">返回地表 ↑</button></div>
 <aside id="lightPanel" aria-labelledby="lightHead" hidden>
 <div class="lightRow"><h3 id="lightHead">地宫光影</h3><button id="lightClose" aria-label="收起光影设置">×</button></div>
@@ -303,4 +305,4 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <hr><h3>资料与制作</h3><p id="refs"></p>
 <p style="margin-top:20px">《骊山初照》· 36 秒<br>Blender / Cycles 生成影像。配乐《骊山·霁》以合成音色拟琴、箫和钟声。网页按需加载 720p 影片。</p><p style="margin-top:16px;font-size:12px">地形数据取自 Mapzen Terrain Tiles，经过裁切、重采样与局部整平。SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.</p>
 </div></dialog>
-<script src="app.js?v=5"></script></body></html>
+<script src="app.js?v=6"></script></body></html>

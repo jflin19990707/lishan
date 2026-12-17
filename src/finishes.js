@@ -1,3 +1,4 @@
+import {loadRoomAsset} from './stream.js'
 import {oilLights,lampGLSL} from './lamps.js'
 import * as T from 'three'
 import {gridGLSL,roomIrradiance,boxCorrection} from './radiance.js'
@@ -15,9 +16,10 @@ export function createFinishes(asset,field){
    if(color)t.colorSpace=T.SRGBColorSpace
    t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true
    const url=file.startsWith('qin_')?asset(file+'.png','image/png'):asset(file+'.jpg','image/jpeg')
-   pending.push(new Promise(resolve=>{
-     loader.load(url,img=>{t.dispose();t.source=new T.Source(img);t.needsUpdate=true;resolve()},undefined,()=>{console.warn('纹理加载失败',file);resolve()})
-   }))
+   pending.push(loadRoomAsset(()=>loader.loadAsync(url)).then(img=>{
+     t.dispose();t.source=new T.Source(img);t.needsUpdate=true
+     return true
+   },()=>{console.warn('纹理加载失败',file);return false}))
    return t
  }
  for(const name of new Set(Object.values(finishes).map(f=>f[0]))){
@@ -67,5 +69,5 @@ export function createFinishes(asset,field){
    }
    return m
  }
- return {material,loaded:Promise.all(pending)}
+ return {material,pending}
 }

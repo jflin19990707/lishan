@@ -1,3 +1,4 @@
+import {loadRoomAsset} from './stream.js'
 import {stonework} from './stonework.js'
 import {oilStand} from './oilStand.js'
 import {tiledRoofs} from './roofs.js'
@@ -15,7 +16,7 @@ import * as T from 'three'
 
 // Interpretive model. The long side of the 80 × 50 m hypothesis runs east–west.
 // Local +Z is east. The display aisle, steps, lighting and furnishings are speculative.
-export function buildTomb(asset,unpack){
+export function buildTomb(asset,unpack,report){
  const scene=new T.Scene(),PI=Math.PI,{sin,cos,abs,pow,max,min}=Math
  let seed=212
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -45,8 +46,8 @@ export function buildTomb(asset,unpack){
  }
  const sphere=new T.SphereGeometry(1,16,12)
  const bead=(m,x,y,z,r)=>add(sphere,m,x,y,z,r,r,r)
- const field=lightField(unpack)
- const {material,loaded}=createFinishes(asset,field)
+ const field=lightField(unpack&&(name=>loadRoomAsset(()=>unpack(name))))
+ const {material,pending}=createFinishes(asset,field)
  function paint(w,h,fn){
    if(!asset)return new T.Texture()
    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
@@ -369,7 +370,15 @@ export function buildTomb(asset,unpack){
  }
  if(!asset)return {scene,embers}
  field.lamps.set(embers,cover)
- const draw=chamberLens(scene,Promise.all([loaded,field.ready]),relief,field)
+ // Let people walk while the texture files and the lighting package stream in.
+ const resources=[...pending,field.ready.then(()=>field.active&&field.lamps.active)]
+ let complete=0,missing=false
+ report?.(0,resources.length,false)
+ const ready=Promise.all(resources.map(task=>task.then(ok=>{
+   missing||=!ok
+   report?.(++complete,resources.length,missing)
+ })))
+ const draw=chamberLens(scene,ready,relief,field)
  const carry=companionLight(scene,field.settings,beam)
  function render(renderer,camera){carry(renderer,camera);draw(renderer,camera)}
  return {scene,render,stops,settings:field.settings,refreshLight:relief.invalidate,lightReady:field.ready,
