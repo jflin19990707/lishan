@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lightControls} from './lightControls.js'
 import {buildTomb} from './tomb.js'
 import {buildPit} from './pit.js'
 import {buildBronze} from './bronze.js'
@@ -8,7 +9,8 @@ const zones={
  pit:['一号兵马俑坑','陵园东侧　·　东端局部复原',buildPit],
  bronze:['二号铜车马','封土西侧出土　·　虚拟展台',buildBronze]
 }
-export function createBelow(host,renderer,active,change,asset){
+export function createBelow(host,renderer,active,change,asset,unpack){
+ const lights=lightControls(renderer)
  let zoom=0,elevated=false,zone,kind,drag,padPointer,x=0,z=0,yaw=0,tilt=0,y=0,last=0,anchor=-1,dirty=true
  const views={},keys=new Set(),stick=[0,0],pad=$('bStick'),c=new T.PerspectiveCamera(64,1,.035,185)
  const clamp=p=>Math.min(1.41,Math.max(-1.42,p))
@@ -30,8 +32,8 @@ export function createBelow(host,renderer,active,change,asset){
  }
  function jump(i){
     clear();zoom=0
-    ;[x,z,yaw,tilt=-.1]=zone.stops[i].at
     const step=zone.stops[i]
+    ;[x,z,yaw,tilt=-.1]=step.portrait&&innerWidth/innerHeight<.61?step.portrait:step.at
     elevated=!!step.eye
     zone.cutaway?.(step.cut)
     y=step.eye??zone.height(x,z)+1.62;dirty=true
@@ -40,7 +42,8 @@ export function createBelow(host,renderer,active,change,asset){
     list.scrollLeft=item.offsetLeft-list.clientWidth*.5+item.offsetWidth*.5
  }
  function open(k,which=0){
-   kind=k;zone=views[k]??=zones[k][2](asset)
+   kind=k;zone=views[k]??=zones[k][2](asset,unpack)
+   lights.open(zone)
    body.dataset.room=k
    $('bTitle').textContent=zones[k][0];$('bBadge').textContent=zones[k][1]
    for(let b of document.querySelectorAll('#rooms button'))b.classList.toggle('sel',k===b.dataset.room)
@@ -52,6 +55,7 @@ export function createBelow(host,renderer,active,change,asset){
  }
  document.querySelectorAll('#rooms button').forEach(b=>b.onclick=()=>change(b.dataset.room))
  function clean(value){
+    lights.close()
     document.body.classList.toggle('clean',value)
     body.classList.toggle('clean',value)
     $('bHide').textContent=value?'显示界面':'净览'
@@ -79,7 +83,7 @@ export function createBelow(host,renderer,active,change,asset){
     if(!enabled()||drag?.id!==e.pointerId)return
     let f=2.75/Math.max(435,Math.min(innerWidth,innerHeight))
     yaw-=(e.clientX-drag.x)*f;tilt=clamp(tilt+(e.clientY-drag.y)*f)
-    drag.x=e.clientX;drag.y=e.clientY;dirty=true
+    drag.x=e.clientX;drag.y=e.clientY
  })
  for(let event of ['lostpointercapture','pointercancel','pointerup']){
    host.addEventListener(event,e=>{if(e.pointerId===drag?.id)drag=null})
@@ -105,7 +109,7 @@ export function createBelow(host,renderer,active,change,asset){
     const length=speed/Math.max(1,Math.hypot(a,f))
     if(a||f){
        if(elevated){
-         elevated=false;zone.cutaway?.(false)
+         elevated=false;dirty=true;zone.cutaway?.(false)
          if(zone.stops[anchor].cut){[x,z,yaw,tilt]=zone.stops[3].at;select(3)}
          else {tilt=.08;select(0)}
          y=zone.height(x,z)+1.62
@@ -113,8 +117,10 @@ export function createBelow(host,renderer,active,change,asset){
        const n=Math.ceil(speed/.05),dx=length*(Math.cos(yaw)*a-Math.sin(yaw)*f)/n,dz=length*(-Math.sin(yaw)*a-Math.cos(yaw)*f)/n
        for(let j=0;j<n;j++){if(zone.walkable(x+dx,z))x+=dx;if(zone.walkable(x,z+dz))z+=dz}
        let d=kind==='bronze'?.48:kind==='pit'?1.25:1.36
+       const portrait=innerWidth/innerHeight<.61
        zone.stops.forEach((s,i)=>{
-         const range=Math.hypot(x-s.at[0],z-s.at[1])
+         const at=portrait&&s.portrait?s.portrait:s.at
+         const range=Math.hypot(x-at[0],z-at[1])
          if(!s.eye&&range<d&&!(kind==='tomb'&&Math.hypot(x,z-25.5)<1.44)){if(i!==anchor)select(i);d=range}
        })
     }

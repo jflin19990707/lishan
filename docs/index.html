@@ -160,6 +160,29 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 @media(max-width:540px){#bTitle{font-size:18px}.bMore button{font-size:11px}#bBadge{font-size:10px}#bText{font-size:11px}}
 @media(max-height:540px){#bName{font-size:13px}}
 
+#below:not([data-room=tomb]) .flameTip{display:none}
+#bLight.lit,#bLight[aria-expanded=true]{background:#f6dfb8;color:#3d291c}
+#below #lightPanel{z-index:4;right:var(--pad);top:154px;width:271px;max-width:94vw;max-height:calc(100dvh - 168px);overflow:auto;background:#151719ed;backdrop-filter:blur(18px);box-shadow:0 8px 38px #09050148;border:1px solid #e2bf814a;padding:14px 18px;border-radius:16px;font-size:13px;touch-action:pan-y}
+.lightRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#lightHead{font:18px var(--serif);letter-spacing:.15em;color:#ffe2b3}
+#lightClose{font:22px/1 sans-serif;color:#d2c4b5;padding:3px 4px}
+#lightEV{font:13px ui-monospace,monospace;color:#e8c390}
+#exposure{width:100%;accent-color:#efcb97;cursor:ew-resize;margin:7px 0 13px;touch-action:none}
+#qChoices{background:#06090a80;padding:3px;border-radius:24px;margin:12px 0 16px}
+#qChoices button{border-radius:19px;padding:6px 0;flex:1;letter-spacing:.12em}
+#qChoices [aria-pressed=true]{background:#f0d5a8;color:#392512}
+.lightSwitches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lightSwitches button{display:flex;align-items:center;gap:9px;background:#ffffff08;border:1px solid #cfbe9726;border-radius:7px;padding:8px 9px;font-size:12px}
+.lightSwitches button:before{content:"";display:block;width:7px;height:7px;border-radius:50%;border:1px solid #aa9f8f}
+.lightSwitches [aria-pressed=true]{color:#fce3bb;background:#d5a45119;border-color:#dfb17454}
+.lightSwitches [aria-pressed=true]:before{background:#efc387;border-color:#f9d293;box-shadow:0 0 6px #ffd09657}
+.lightSwitches button:disabled{opacity:.46;cursor:default}
+.lightFoot{font-size:11px;margin-top:12px;color:#b1a893}
+#lightReset{color:#d5c5ad;font-size:12px;padding:3px}
+@media(max-width:1270px){#below #lightPanel{right:calc(var(--pad) + 119px);top:102px;max-height:calc(100dvh - 125px)}}
+@media(max-width:850px){#below #lightPanel{right:var(--pad);top:175px;max-height:calc(100dvh - 185px)}.flameTip{display:none}}
+@media(pointer:coarse){.lightFoot span{display:none}.lightFoot{justify-content:end}}
+@media(max-height:540px){#below #lightPanel{right:16px;top:60px;max-height:calc(100dvh - 70px);padding:8px 12px}#qChoices{margin:5px 0}.lightFoot{margin-top:5px}}
 </style>
 <body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -203,12 +226,23 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <button data-room="tomb">地宫推想</button><button data-room="pit">一号俑坑</button><button data-room="bronze">铜车马</button>
 </div>
 <div class="bLocation"><h2 id="bTitle"></h2><span id="bBadge"></span></div>
-<div class="bMore"><button id="bHide">净览</button><button id="bCompare">位置与尺度</button><button data-nav="journey">返回地表 ↑</button></div>
+<div class="bMore"><button id="bHide">净览</button><button id="bLight" aria-controls="lightPanel" aria-expanded="false" hidden>光影</button><button id="bCompare">位置与尺度</button><button data-nav="journey">返回地表 ↑</button></div>
+<aside id="lightPanel" aria-labelledby="lightHead" hidden>
+<div class="lightRow"><h3 id="lightHead">地宫光影</h3><button id="lightClose" aria-label="收起光影设置">×</button></div>
+<div class="lightRow" id="qChoices" aria-label="选择画质"><button data-quality="fast">流畅</button><button data-quality="auto">均衡</button><button data-quality="fine">精细</button></div>
+<label class="lightRow" for="exposure">曝光<output id="lightEV" for="exposure">0.0 EV</output></label>
+<input id="exposure" type="range" min="-1.5" max="1.5" step=".1" value="0">
+<div class="lightSwitches">
+<button data-effect="lantern" title="照亮眼前的器物，快捷键 F">随身提灯</button><button data-effect="bounce">间接光</button>
+<button data-effect="air">灯火散射</button><button data-effect="reflection" title="精细或均衡画质下的漆面与石面反射">漆面倒影</button>
+</div>
+<div class="lightRow lightFoot"><span>F 提灯 · L 光影</span><button id="lightReset">恢复默认</button></div>
+</aside>
 <div id="bStick" aria-label="拖动摇杆行走"><i></i></div>
 <div class="bRead"><h3 id="bName"></h3><span id="bText"></span></div>
 <div class="bDeck">
 <div id="bStops" class="seg" aria-label="观察点"></div>
-<p class="bGuide">WASD 行走　 ·　 拖动环视　 ·　 空格前往下一处　 ·　 滚轮拉近　 ·　 H 净览</p>
+<p class="bGuide">WASD 行走　 ·　 拖动环视　 ·　 空格前往下一处　 ·　 滚轮拉近　 ·　 H 净览<span class="flameTip">　 ·　 F 提灯</span></p>
 <p class="bTouch">左侧摇杆移动　·　拖动环视　·　点下方名称前往</p>
 </div></section>
 <section id="model" hidden>
@@ -262,4 +296,4 @@ kbd{font:11px/1.6 system-ui;display:inline-block;min-width:19px;text-align:cente
 <hr><h3>资料与制作</h3><p id="refs"></p>
 <p style="margin-top:20px">《骊山初照》· 36 秒<br>Blender / Cycles 生成影像。配乐《骊山·霁》以合成音色拟琴、箫和钟声。网页按需加载 720p 影片。</p><p style="margin-top:16px;font-size:12px">地形数据取自 Mapzen Terrain Tiles，经过裁切、重采样与局部整平。SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.</p>
 </div></dialog>
-<script src="app.js?v=3"></script></body></html>
+<script src="app.js?v=4"></script></body></html>

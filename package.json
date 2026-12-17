@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "bake": "node tools/bake.mjs",
     "build": "esbuild src/exhibit.js --bundle --minify --outfile=docs/app.js",
     "start": "python3 -m http.server 8080 --bind 127.0.0.1 --directory docs",
     "offline": "npm run build && node standalone.mjs"

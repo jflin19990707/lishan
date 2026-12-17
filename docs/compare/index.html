@@ -11,7 +11,7 @@ body{margin:0;background:#110f0e;color:#f6e7ce;font:14px/1.6 system-ui,sans-seri
 main{width:min(94vw,1440px,max(750px,calc((100svh - 221px)*1.616)));margin:auto;padding:22px 0}
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header img{width:31px}h1{flex:1;font:500 clamp(19px,2vw,29px) 'Songti SC',serif;letter-spacing:.13em;margin:0}a{color:inherit;text-decoration:none;border:1px solid #8b7250;border-radius:30px;padding:7px 15px;white-space:nowrap}
-nav{justify-content:start;gap:clamp(14px,2.5vw,48px);margin:13px 0 14px}
+nav{gap:12px;justify-content:space-between;margin:13px 0 14px}
 button{font:inherit;letter-spacing:.09em;color:#cbbba7;background:none;border:0;padding:6px 0;cursor:pointer;border-bottom:2px solid transparent}
 button[aria-pressed=true]{border-color:#dfaf72;color:#fbd89d}
 button:hover,a:hover{color:white}
@@ -27,47 +27,71 @@ figure:focus-within #bar:after{outline:2px solid #fff}
 footer{margin-top:14px;font-size:13px;color:#bba890}
 #note{color:#f0dbbc;font-size:14px}
 @media(max-width:680px){main{width:95vw}header{gap:6px}header img{width:25px}h1{letter-spacing:.06em}a{padding:5px 9px;font-size:12px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 12px}button{font-size:13px}footer{align-items:start;flex-direction:column;gap:6px}#bar:after{width:32px;height:32px;font-size:14px}}
+#switch{display:flex;align-items:center;gap:12px;border-left:1px solid #62533f;padding-left:16px;white-space:nowrap;color:#dbc6a5;font-size:13px}
+#switch button{font-size:13px;color:#c8bca9;padding:4px 10px;border:0;border-radius:5px}
+#switch button[aria-pressed=true]{color:#2e2017;background:#ebd4aa}
+#switch div{display:flex;gap:2px;padding:2px;border:1px solid #7e684a;border-radius:7px}
+footer{gap:18px}
+#help{font-size:12px;color:#bba890;margin-top:4px}
+@media(max-width:916px){nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}nav button{font-size:13px}footer{flex-direction:column-reverse;align-items:start;gap:11px}#switch{padding:0;border:0}}
+@media(max-width:545px){nav{grid-template-columns:repeat(4,1fr)}main{padding-top:14px}#note{font-size:13px}nav button{font-size:12px}}
 </style>
 </head>
 <body>
 <main>
 <header><img src="../seal.svg" alt=""><h1>地宫光影对照</h1><a id="enter" href="../#tomb/overview">进入此机位 ↗</a></header>
 <nav aria-label="选择对照画面"></nav>
-<figure aria-label="新版与原版同机位截图">
-<img id="now" alt="新版"><img id="old" alt="原版">
-<span id="left">原版</span><span id="right">新版</span>
+<figure aria-label="地宫同机位版本对照">
+<img id="now" alt="新版"><img id="old" alt="左侧版本">
+<span id="left">上一版</span><span id="right">新版</span>
 <div id="bar"></div>
 <input aria-label="左右拖动对比，向左显示更多新版" type="range" min="0" max="100" value="42">
 </figure>
-<footer><div id="note" aria-live="polite"></div><div>左右拖动对照同机位实机截图，主墓室为文献推想。</div></footer>
+<footer><div><div id="note" aria-live="polite"></div><div id="help">左右拖动查看同机位实机截图。主墓室布局与陈设为文献推想。</div></div>
+<div id="switch">左侧画面<div><button data-prefix="before">初版</button><button data-prefix="prior" aria-pressed="true">上一版</button></div></div>
+</footer>
 </main>
 <script>
 const items=[
- [1,'俯瞰','overview','灯光沿着漆面铺开，椁盖上可见双凤纹和铜箍。'],
+ [1,'俯瞰','overview','看光线沿椁盖的漆面铺开，比较两侧山河的亮度和层次。'],
  [0,'入室','','从石面反光和柱脚阴影，看两列灯火照亮甬道。'],
- [2,'水银江海','3','水银映出星象与朱柱，沿岸的山石纹理随坡度变化。'],
- [4,'棺椁剖视','cutaway','移去椁盖，可以分辨外层漆板、内棺、织锦与玉饰。'],
- [10,'礼器','11','鼎足和案面接触处有了阴影，铜器表面保留斑驳和磨损。'],
- [11,'灯烛','12','灯盘挡住了向下的光，底座只在弧面上留下反光。']
+ [5,'星象','6','仰看八角藻井的层层木构，北斗、日月和云纹有各自的高度。'],
+ [2,'水银江海','3','水银倒映藻井和朱柱，岩石沿岸有湿润的暗边。'],
+ [3,'外椁','4','灯座在漆台上留下倒影，走近可看铜铺首与环扣。'],
+ [4,'棺椁剖视','cutaway','移去椁盖，对比内棺边沿、织锦与玉饰间的明暗。'],
+ [6,'百官','7','观察文官俑的面部、发冠和衣褶，比较陶土表面的斑驳彩绘。'],
+ [7,'水禽','8','观察青铜水禽的颈部、羽翼和背光一面的金属反射。'],
+ [8,'宫观','9','近看殿阁的坡面、瓦垄和屋脊，以及檐下的暗部细节。'],
+ [9,'羡门','10','门阙屋脊和铺首在远处受光，门前可见石面倒影。'],
+ [10,'礼器','11','观察铜鼎的斑驳光泽和案面的反射。'],
+ [11,'灯烛','12','看灯火如何照亮灯盘和山石，底座仍留在暗处。']
 ]
 const $=s=>document.querySelector(s),nav=$('nav'),control=$('input')
+let selection=0,baseline='prior'
+function photo(file){return file+'?v=4'}
 function show(i){
+ selection=i
  const [n,title,part,caption]=items[i]
- $('#now').src=n===1?'../media/chamber.jpg':'after'+n+'.jpg'
- $('#old').src='before'+n+'.jpg'
+ $('#now').src=photo(n===1?'../media/chamber.jpg':'after'+n+'.jpg')
+ $('#old').src=photo(baseline+n+'.jpg')
+ $('#left').textContent=baseline==='before'?'初版':'上一版'
  $('#note').textContent=caption
  $('#enter').href='../#tomb'+(part?'/'+part:'')
  Array.from(nav.children).forEach((node,k)=>node.setAttribute('aria-pressed',String(k===i)))
+ document.querySelectorAll('#switch button').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.prefix===baseline)))
 }
-items.forEach(([,label],i)=>{
+document.querySelectorAll('#switch button').forEach(button=>button.onclick=()=>{baseline=button.dataset.prefix;show(selection)})
+items.forEach(([,label,part],i)=>{
  const button=document.createElement('button')
- button.textContent=label;button.onclick=()=>show(i);nav.append(button)
+ button.textContent=label;button.onclick=()=>{show(i);if(location.protocol!=='file:')history.replaceState(null,'','#'+(part||'1'))};nav.append(button)
 })
 control.oninput=()=>{
  $('figure').style.setProperty('--split',control.value+'%')
  $('#left').hidden=+control.value<18;$('#right').hidden=+control.value>82
 }
-show(0)
+function locate(){const hash=location.hash.slice(1);show(hash?Math.max(0,items.findIndex(([n,,part])=>hash===part||Number(hash)===n+1)):0)}
+addEventListener('hashchange',locate)
+locate()
 </script>
 </body>
 </html>

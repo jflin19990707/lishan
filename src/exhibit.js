@@ -61,7 +61,7 @@ function show(m,index=0){
    if(!renderer)try{init()}catch(e){$('loading').textContent='此浏览器暂时无法启动 WebGL，请使用启用硬件加速的浏览器。';$('loading').hidden=false;return}
    if(m==='below'){
      $('bHost').append(host);resize()
-     below??=createBelow(host,renderer,()=>mode==='below',enter,asset)
+     below??=createBelow(host,renderer,()=>mode==='below',enter,asset,unpack)
      below.open(room,index)
      return
    }

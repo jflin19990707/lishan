@@ -46,7 +46,15 @@ function stoneTexture(noise){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.77,metalness:.13})
  mat.onBeforeCompile=shader=>{
     shader.uniforms.grit={value:noise}
-    shader.vertexShader='varying vec3 relPos,relNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrelPos=position;relNormal=normal;')
+    shader.vertexShader='varying vec3 relPos,relNormal;\n'+shader.vertexShader
+     .replace('#include <begin_vertex>',`#include <begin_vertex>
+       relPos=position;
+       relNormal=normal;
+       #ifdef USE_INSTANCING
+         relPos=(instanceMatrix*vec4(position,1.)).xyz;
+         relNormal=normalize(mat3(instanceMatrix)*normal);
+       #endif
+     `)
     shader.fragmentShader='uniform sampler2D grit; varying vec3 relPos,relNormal;\n'+shader.fragmentShader
      .replace('#include <color_fragment>',`#include <color_fragment>
        vec3 weight=pow(abs(relNormal),vec3(4.));
@@ -55,28 +63,52 @@ function stoneTexture(noise){
        vec2 warp=vec2(A.r,A.b)*.002;
        vec4 B=weight.y*texture2D(grit,relPos.xz*.085+warp)+weight.x*texture2D(grit,relPos.yz*.085+warp)+weight.z*texture2D(grit,relPos.xy*.085+warp)-.5;
        vec4 C=weight.y*texture2D(grit,relPos.xz*.282)+weight.x*texture2D(grit,relPos.yz*.282)+weight.z*texture2D(grit,relPos.xy*.282)-.5;
-       float vein=abs(sin(41.*(relPos.y+.11*relPos.x-.032*relPos.z+.081*A.r+.016*B.r)));
-       float seam=1.-smoothstep(.04,.16+fwidth(vein),vein);
-       float goldDust=smoothstep(.30,.45,B.g+.3*C.a);
-       float damp=1.-smoothstep(.45,.52,relPos.y+B.r*.017);
-       float fray=clamp(1.+.77*A.r+.84*B.r+.47*C.r+.31*C.a-.21*seam,.25,1.75);
+       vec3 U=relPos;
+       float fault=U.y+.21*U.x+.11*U.z+.13*A.b+.029*B.r+.006*C.a;
+       float strata=fault*14.08+sin(fault*8.43)*.95;
+       float seam=abs(fract(strata)-.5)*2.;
+       float visible=1.-smoothstep(.12,.68,fwidth(strata));
+       float cut=(1.-smoothstep(.01,.16,seam))*visible*smoothstep(-.15,.18,A.g+.45*B.g);
+       float band=smoothstep(.22,.9,seam)*visible;
+       float breccia=1.-smoothstep(.004,.035,abs(A.r+.14*B.r));
+       float flake=smoothstep(.29,.46,B.g+.35*C.a);
+       float damp=1.-smoothstep(.457,.552,U.y-.048*B.r-.071*A.b);
+       float fray=clamp(.93+.94*A.r+.84*B.r+.35*C.r+.21*C.a-.29*cut+.13*band,.14,1.72);
        diffuseColor.rgb*=fray;
-       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.14,.87),smoothstep(.03,.36,A.b+.33*B.r));
-       diffuseColor.rgb+=vec3(.086,.058,.02)*(goldDust+.24*seam);
-       diffuseColor.rgb*=1.-.48*damp;
+       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.44,1.04,.82),smoothstep(.03,.36,A.b+.33*B.r));
+       diffuseColor.rgb+=vec3(.104,.093,.063)*(flake+.36*breccia);
+       diffuseColor.rgb*=1.-.54*damp;
+       float height=.0025*A.r+.012*B.r+.0039*C.r-.0014*cut-.0024*breccia+.00065*C.a;
      `)
      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-       roughnessFactor=clamp(.74+.22*B.g-.41*damp-.25*goldDust,.22,.9);
+       roughnessFactor=clamp(.56+.27*B.g-.39*damp-.24*flake,.12,.88);
      `)
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-       vec3 perturb=vec3(B.a+C.r,B.g,C.g+B.r);
-       normal=normalize(normal+mat3(viewMatrix)*perturb*.29);
+       vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);
+       normal=normalize(mix(normal,normalize(cross(X,Y)),.38));
+       // Convert the relief height derivatives to the surface basis.
+       vec3 S=cross(Y,normal),T=cross(normal,X);
+       float det=dot(X,S);
+       vec3 grad=dFdx(height)*S+dFdy(height)*T;
+       normal=normalize(normal-grad*sign(det)/max(abs(det),.00000001));
      `)
      .replace('#include <opaque_fragment>',`
-       vec2 q=vec2(abs(relPos.x),mod(relPos.z+2.,4.)-2.);
-       float side=abs(relPos.x)>8.?12.58:2.46;
-       q.x-=side;
-       outgoingLight+=(diffuseColor.rgb+.005)*vec3(1.9,.82,.22)/(1.+dot(q,q)*.58);
+       vec2 q=abs(U.xz);
+       vec3 lamp=q.x>8.?vec3(12.58,2.21,floor(q.y*.125+.5)*8.):
+         (q.y>8.76?vec3(2.46,1.13,max(12.,floor(q.y*.25+.5)*4.)):
+          vec3(4.02,2.94,q.y<1.71?0.:q.y<4.57?3.42:5.72));
+       vec3 beam=mat3(viewMatrix)*(lamp*vec3(sign(U.x),1.,sign(U.z))-U);
+       vec3 H=normalize(normalize(beam)+geometryViewDir);
+       float alignment=max(0.,dot(normal,normalize(beam)));
+       float shine=pow(max(0.,dot(normal,H)),mix(21.,95.,damp));
+       vec3 bounce=vec3(1.,.52,.205)/(.65+dot(beam,beam)*.32);
+       outgoingLight+=bounce*(diffuseColor.rgb*(.39+3.32*alignment)+shine*(.091+1.66*damp));
+       // Fine ochre mineral veins and glints on exposed facets.
+       float rim=pow(max(0.,1.-max(0.,dot(normal,geometryViewDir))),3.);
+       float mica=pow(max(0.,dot(normal,H)),12.)*flake;
+       outgoingLight+=vec3(.98,.61,.227)*(.172*breccia*max(0.,A.g)+mica*.55);
+       outgoingLight+=vec3(.039,.057,.059)*rim*max(.0,normal.y+.23);
+       outgoingLight*=1.-.12*cut;
        #include <opaque_fragment>
      `)
  }
@@ -90,13 +122,15 @@ function silverShader(){
    vertexShader:`
     uniform mat4 textureMatrix;
     attribute float depthBed;
+    attribute vec2 bank;
     varying vec4 projected;
     varying vec3 positionWorld;
     varying float depth;
+    varying vec2 grad;
     void main(){
       projected=textureMatrix*vec4(position,1.);
       positionWorld=(modelMatrix*vec4(position,1.)).xyz;
-      depth=depthBed;
+      depth=depthBed;grad=bank;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
    fragmentShader:`
@@ -104,29 +138,70 @@ function silverShader(){
     uniform float clock;
     varying vec3 positionWorld;
     varying float depth;
+    varying vec2 grad;
     varying vec4 projected;
+    // An outgoing train of capillary waves dies off around each inlet.
+    vec2 wake(vec2 offset,float tick){
+      float r=max(.005,length(offset));
+      float phase=r*28.-tick*5.4;
+      float d=fract(phase*.026+.5)-.5;
+      float pulse=(.16+.84*exp(-d*d*36.))*(1.-smoothstep(.16,1.22,r));
+      return offset/r*pulse*(.117*cos(phase)+.025*cos(phase*2.));
+    }
+    // The small flames are subpixel in the planar capture. Integrate their
+    // specular lobes analytically against the moving surface normals.
+    vec3 wick(vec3 light,vec3 R){
+      vec3 delta=light-positionWorld;
+      float dist2=dot(delta,delta);
+      float mismatch=max(0.,1.-dot(normalize(delta),R));
+      float spec=1./(1.+mismatch*426.);
+      return vec3(1.,.59,.251)*(spec*spec*9.+.51*spec)/(.72+.023*dist2);
+    }
     void main(){
       vec2 p=positionWorld.xz;
       if(abs(abs(p.y)-8.76)<1.54 && (abs(p.x)<4.11 || abs(p.x)>10.2)) discard;
       vec3 E=normalize(cameraPosition-positionWorld);
       vec2 uv=projected.xy/projected.w;
-      float edge=1.-smoothstep(.0,.014,depth);
-      vec2 ripples=texture2D(micro,p*.009+clock*vec2(.00081,-.0012)).ba-.5;
-      ripples+=.28*(texture2D(micro,p*.035+clock*vec2(.0017,.0021)).rb-.5);
-      vec2 bend=.022*ripples;
-      bend+=edge*normalize(vec2(dFdx(depth),dFdy(depth))+.00001)*.037;
-      vec2 st=clamp(uv+bend,vec2(.003),vec2(.997));
+      vec2 inward=normalize(grad+1.e-7);
+      float edge=exp(-max(0.,depth)*143.);
+      float t=clock,dir=sign(p.x);
+      vec2 flow=vec2(.012,.061*dir);
+      vec2 a=texture2D(micro,(p+t*flow)*vec2(.0053,.0081)).ba-.5;
+      vec2 b=texture2D(micro,(p-t*flow*.58)*vec2(.021,.033)).ba-.5;
+      vec2 slope=.088*a+.036*b;
+      slope+=wake(vec2(abs(p.x)-(dir>0.?7.38:5.63),p.y*dir-11.84),t);
+      slope+=wake(vec2(abs(p.x)-8.89,p.y*dir+2.85),t+8.);
+      slope+=wake(vec2(abs(p.x)-(dir>0.?7.27:5.65),p.y*dir+13.74),t+2.);
+      slope+=.015*vec2(.51,-1.)*sin(12.1*p.y-3.12*p.x+2.11*clock*dir+4.2*a.x);
+      slope+=.011*vec2(1.,.6)*sin(21.*p.y+16.*p.x-2.3*clock+2.85*b.y);
+      // Mercury beads away from stone: a convex meniscus turns the
+      // reflected ceiling into a narrow, moving roll of light.
+      slope-=inward*edge*.96;
+      vec3 N=normalize(vec3(slope.x,1.,slope.y));
+      vec3 R=reflect(-E,N);
+      vec3 delta=mat3(viewMatrix)*(R-reflect(-E,vec3(0.,1.,0.)));
+      vec2 st=clamp(uv+delta.xy*mix(.37,.075,edge),vec2(.003),vec2(.997));
       vec3 refl=texture2D(tDiffuse,st).rgb;
-      vec2 blur=vec2(.0018,.0025);
-      refl=.62*refl+.095*(texture2D(tDiffuse,st+blur).rgb+texture2D(tDiffuse,st-blur).rgb+
+      vec2 blur=vec2(.0012,.0018);
+      refl=.76*refl+.06*(texture2D(tDiffuse,st+blur).rgb+texture2D(tDiffuse,st-blur).rgb+
         texture2D(tDiffuse,st+vec2(blur.x,-blur.y)).rgb+texture2D(tDiffuse,st+vec2(-blur.x,blur.y)).rgb);
-      float u=dot(ripples,vec2(.19,.61));
-      float streak=pow(max(0.,.5+.5*cos(7.*E.x+3.*E.z+u)),10.);
-      vec3 highlight=vec3(.147,.16,.195)*(.23+.32*streak+u*.37);
-      float grazing=pow(1.-max(0.,E.y),4.);
-      vec3 lit=refl*vec3(.81,.85,.89)+highlight+vec3(.026,.031,.038)*(1.+grazing);
-      lit*=1.-.53*edge;
-      lit+=vec3(.17,.137,.082)*smoothstep(.36,.83,edge)*(1.-smoothstep(.84,1.,edge));
+      // Select the actual lamps nearest to the specular ray at flame height.
+      float axial=R.z/max(R.y,.10);
+      float zi=4.*floor((p.y+.676*axial)*.25+.5);
+      float zo=8.*floor((p.y+1.756*axial)*.125+.5);
+      vec3 lamp=wick(vec3(dir*12.58,2.21,clamp(zo,-32.,32.)),R);
+      lamp+=wick(vec3(dir*2.46,1.13,sign(zi)*clamp(abs(zi),12.,36.)),R)*step(2.,abs(zi));
+      // Soft sources at the ceiling and along the gallery, in linear HDR.
+      float up=R.y+.052*R.x;
+      float roof=abs(up-.481);
+      float side=abs(R.x-.214*R.z);
+      float sheen=1./(1.+364.*roof*roof);
+      float glint=1./(1.+2043.*side*side);
+      vec3 soft=vec3(1.,.944,.868)*(.175*sheen+.029*glint+2.71*sheen*glint);
+      soft+=vec3(.84,.94,1.)*.17/(1.+370.*pow(abs(up-.82),2.));
+      float under=1.-smoothstep(.78,1.62,abs(abs(p.y)-8.76));
+      vec3 lit=refl*vec3(.99,.948,.903)+(soft+lamp)*(1.-under*.86)+vec3(.013,.013,.012);
+      lit=mix(lit,vec3(.014,.012,.009)+soft*1.6+lamp*.8,smoothstep(.47,.99,edge));
       gl_FragColor=vec4(lit,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -137,7 +212,11 @@ function silverShader(){
 export function createRelief(scene,{box,ash,gold,black}){
  const small=innerWidth<840
  const n=noiseField(),grit=minerals(n)
- const mineralMat=stoneTexture(grit),mirrored=[],bed=[],indices=[]
+ const mineralMat=stoneTexture(grit),mirrored=[],bed=[],banks=[],indices=[]
+ // Edge chips and globules are deterministic and share two instance batches.
+ const chips=[],drops=[],helper=new T.Object3D()
+ let seed=939150
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function mountain(s){
    const nx=small?88:128,nz=small?366:536,cols=nx+1,N=cols*(nz+1)
    const g=new T.PlaneGeometry(1,1,nx,nz),p=g.attributes.position
@@ -157,14 +236,23 @@ export function createRelief(scene,{box,ash,gold,black}){
        const d2=abs(z+4.1*s+sin(1.42*x)+.4*(x-8)+distort)-.29
        const d3=abs(z+15.6*s+1.32*cos(1.04*x)+distort)-.43
        const dist=min(d0,d1,d2,d3)
-       const ridgeA=1-abs(n(px*1.18+a*.41,z*.79+.25*b))
-       const ridgeB=1-abs(n(px*3.81-.2,z*2.82+.22*a))
-       const mound=.25+.43*ridgeA+.24*ridgeB+.16*b+.075*c+.039*f
-       const amp=.52+.36*sin(z*1.28+px*.94)+.29*n(px*.5,.45*z)
-       const far=max(0,dist)
-       let y=.448+.18*min(.47,dist)+ramp(.01,1.94,far)*(.54+amp*.78)*mound
-       y+=ramp(.01,.56,far)*(.065*a+.081*b+.061*c+.039*f)
-       const edge=ramp(0,.79,min(u*width,(1-u)*width,21-abs(z)))
+       // Steep, broken folds along a single spine on each side of the
+       // channel. Short transverse faults notch the ribs into shale ledges.
+       const fold=px*.83+z*.48+.44*a+.12*b
+       const base=.6+.21*sin(1.64*fold)+.26*n(px*.43,z*.49)
+       const ridge=min(1,abs(sin(3.07*fold+.35*n(px,z)*s)))
+       const rib=.35+.45*ridge+.2*abs(n(6.82*px+z*2.3,z*1.17))
+       const spine=max(0,1-abs((x-inner)-width*(u<path ? .205 : .817)-a*.51-b*.24)*.58)
+       const rise=ramp(.0,1.31,dist)
+       const relief=(.36+spine*.73)*(.32+base)*(.29+.82*rib)
+       let y=.451+.2*min(.57,dist)+rise*relief
+       y+=ramp(.0,.45,dist)*(.094*b+.059*c+.031*f)
+       // Beds are tilted with respect to the base. Each shelf has a
+       // narrow fracture plane, not a contour parallel to the ground.
+       const bedding=(y+.16*px+.09*z+.14*a+.036*c)/.154
+       const fBed=bedding-floor(bedding)
+       y+=ramp(.02,.33,dist)*(.053+.036*a)*(ramp(.32,.47,fBed)-fBed)
+       const edge=ramp(0,.85,min(u*width,(1-u)*width,21-abs(z)))
        y=blend(.497,y,edge)
        const bird=sqrt((x-3.54)**2+bankDistance**2)
        y=blend(.472,y,ramp(.66,1.72,bird))
@@ -173,29 +261,62 @@ export function createRelief(scene,{box,ash,gold,black}){
        const span=abs(abs(z)-8.76)
        y=max(y,.537-.245*ramp(1.55,2.24,span)-.27*ramp(-.15,.33,threshold))
        y=blend(.081+.27*ramp(-.33,.3,threshold),y,ramp(.974,1.47,span))
-       p.setXYZ(i,px,y,z);h[i]=y;mirrored.push(px,-z,0);bed.push(level-y)
+       // Jitter interior samples to break the rectilinear grid on cliffs.
+       const jitter=edge*ramp(1.76,2.23,span)
+       const qx=px+jitter*width*.215/nx*n(px*37,z*19)
+       const qz=z+jitter*42*.215/nz*n(px*32,z*41)
+       p.setXYZ(i,qx,y,qz);h[i]=y;mirrored.push(qx,-qz,0);bed.push(level-y)
      }
    }
    const ix=g.index.array
+   // Pick the shorter face diagonal to preserve chipped rock silhouettes.
+   for(let k=0;k<ix.length;k+=6){
+     if(abs(h[ix[k]]-h[ix[k+4]])<abs(h[ix[k+1]]-h[ix[k+2]])){
+       ix[k+2]=ix[k+4];ix[k+3]=ix[k]
+     }
+   }
    if(s<0)for(let k=0;k<ix.length;k+=3){const t=ix[k];ix[k]=ix[k+2];ix[k+2]=t}
    for(let k=0;k<ix.length;k+=3){
      const a=ix[k],b=ix[k+1],c=ix[k+2]
      if(min(h[a],h[b],h[c])<level)indices.push(a+offset,b+offset,c+offset)
    }
    g.computeVertexNormals()
-   const col=new T.Color(),jade=new T.Color(0x446f65),rock=new T.Color(0x817456),coast=new T.Color(0x977953),crest=new T.Color(0x9d977b)
+   const col=new T.Color(),jade=new T.Color(0x425f5b),rock=new T.Color(0x685e4e),coast=new T.Color(0x7b624a),crest=new T.Color(0xac9d77)
    for(let j=0;j<=nz;j++)for(let k=0;k<=nx;k++){
      const i=k+j*cols,x=p.getX(i),z=p.getZ(i),y=h[i],slope=1-g.attributes.normal.getY(i)
+     banks.push(g.attributes.normal.getX(i),g.attributes.normal.getZ(i))
      let ao=0
      for(const r of [2,6,15]){
        const dh=h[i-k+max(0,k-r)]+h[i-k+min(nx,k+r)]+h[cols*min(nz,j+r)+k]+h[cols*max(0,j-r)+k]-4*y
        ao+=clamp(dh/(r*.26))
      }
      const mottled=.16*n(x*1.38,z*1.38)+.073*n(x*6,z*6)
-     col.copy(jade).lerp(rock,clamp(.16+mottled*2.21+slope*.74))
-       .lerp(crest,ramp(.94,1.69,y+mottled)).lerp(coast,1-ramp(.44,.604,y+mottled*.35))
-     col.multiplyScalar((1-.214*ao)*(.64+.72*mottled)*(.29+.71*ramp(.61,1.56,abs(abs(z)-8.76))))
+     col.copy(jade).lerp(rock,clamp(.01+mottled*1.88+slope*1.36))
+       .lerp(crest,ramp(1.18,1.97,y+mottled)).lerp(coast,1-ramp(.44,.604,y+mottled*.35))
+     col.multiplyScalar((1-.214*ao)*(.96+1.14*mottled)*(.29+.71*ramp(.61,1.56,abs(abs(z)-8.76))))
      col.toArray(v,3*i)
+     if(j<4||k<4||j>nz-4||k>nx-4||abs(abs(z)-8.76)<1.24)continue
+     if(abs(x)<4.26&&min(abs(z+17.7),abs(z+14.6),abs(z-13.41),abs(z-18.15))<.8)continue
+     const shore=y>=level&&y<level+.047
+     const cover=n(x*2.65,z*2.55)
+     if(shore&&cover>.08&&random()<(small ? .107 : .091)){
+       // A broken trail of non-wetting metal beads in shallow fissures.
+       const r=.006+.038*random()**2
+       const nSteps=random()<.63?1:3
+       for(let l=0;l<nSteps;l++){
+         const size=r/(1+l*.74)
+         drops.push([x+r*l*1.13,y+size*.39,z-r*l*1.18,size])
+       }
+     }
+     if(y<level-.025||cover<-.31)continue
+     const chance=shore ? .15 : (slope>.24 ? .059 : .018)
+     if(random()>chance*(small?1.13:1)*(.52+cover))continue
+     const r=(shore ? .021 : .034)+(shore ? .087 : .154)*random()**1.81
+     helper.position.set(x,y-r*.24,z)
+     helper.rotation.set(.045+.19*random(),-.74+1.2*random(),-.12+.34*random())
+     helper.scale.set(r*(1+random()*.26),(.41+random()*.46)*r,r*(.7+.68*random()))
+     helper.updateMatrix()
+     chips.push([helper.matrix.clone(),col.clone().multiplyScalar(.73+1.01*random())])
    }
    g.setAttribute('color',new T.BufferAttribute(v,3))
    const land=new T.Mesh(g,mineralMat);land.receiveShadow=true;land.castShadow=true;land.name='山川浮雕';scene.add(land)
@@ -226,8 +347,40 @@ export function createRelief(scene,{box,ash,gold,black}){
    box(gold,s*6.17,.448,0,.028,.031,15.46)
  }
  for(const s of sides)mountain(s)
+ // Fractured pieces are embedded into the parent rock. The texture
+ // continues through the fragments in world space.
+ const shale=new T.DodecahedronGeometry(1),coord=shale.attributes.position
+ for(let i=0;i<coord.count;i++){
+   const x=coord.getX(i),y=coord.getY(i),z=coord.getZ(i)
+   coord.setXYZ(i,x+.21*y,min(.52-.15*z,.19*x+y)+.21*z,z+.13*x-.11*y)
+ }
+ shale.computeVertexNormals()
+ shale.setAttribute('color',new T.BufferAttribute(new Float32Array(3*coord.count).fill(1),3))
+ const rock=new T.InstancedMesh(shale,mineralMat,chips.length)
+ chips.forEach(([m,c],i)=>{rock.setMatrixAt(i,m);rock.setColorAt(i,c)})
+ rock.name='石屑';rock.receiveShadow=true;scene.add(rock)
+ const metal=new T.MeshStandardMaterial({color:0xffffff,roughness:.084,metalness:.97,envMapIntensity:2.4})
+ metal.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+     vec3 r=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+     float lobe=max(0.,dot(r,normalize(vec3(-.21,.85,.43))));
+     outgoingLight*=.47+.4*smoothstep(-.44,.16,r.y);
+     outgoingLight+=vec3(.28,.289,.291)*smoothstep(.26,.64,r.y);
+     outgoingLight+=vec3(2.8,2.14,1.38)*pow(lobe,15.);
+     outgoingLight+=vec3(.096,.083,.070)/(1.+80.*r.y*r.y);
+     #include <opaque_fragment>
+   `)
+ }
+ const beads=new T.InstancedMesh(new T.SphereGeometry(1,small?8:10,small?5:7),metal,drops.length)
+ drops.forEach(([x,y,z,r],i)=>{
+    helper.position.set(x,y,z);helper.rotation.set(0,random()*3.14,0)
+    helper.scale.set(1.21*r,.89*r,r);helper.updateMatrix()
+    beads.setMatrixAt(i,helper.matrix)
+ })
+ beads.name='汞珠';scene.add(beads)
  const plane=new T.BufferGeometry()
  plane.setAttribute('position',new T.Float32BufferAttribute(mirrored,3))
+ plane.setAttribute('bank',new T.Float32BufferAttribute(banks,2))
  plane.setAttribute('depthBed',new T.Float32BufferAttribute(bed,1));plane.setIndex(indices)
 
  const surface=new Reflector(plane,{textureWidth:small?400:768,textureHeight:small?448:480,multisample:0,shader:silverShader()})
@@ -240,9 +393,10 @@ export function createRelief(scene,{box,ash,gold,black}){
  const onRender=surface.onBeforeRender,previous=new T.Matrix4(),projection=new T.Matrix4()
  surface.onBeforeRender=function(renderer,world,camera,...args){
    if(world.overrideMaterial||!camera.isPerspectiveCamera||camera.position.y<level||camera.isCubeCamera)return
-   if(!dirty&&camera.matrixWorld.equals(previous)&&camera.projectionMatrix.equals(projection))return
+   const stable=camera.userData.restProjection||camera.projectionMatrix
+   if(!dirty&&camera.matrixWorld.equals(previous)&&stable.equals(projection))return
    if(!renderer.extensions.has('EXT_color_buffer_float'))surface.getRenderTarget().texture.type=T.UnsignedByteType
-   previous.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix)
+   previous.copy(camera.matrixWorld);projection.copy(stable)
    onRender.call(this,renderer,world,camera,...args)
    dirty=false
  }

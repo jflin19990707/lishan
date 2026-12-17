@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {gridGLSL,roomIrradiance,boxCorrection} from './radiance.js'
 
 // Scan, repeat interval (m), surface roughness, metallic fraction, normal gain,
 // albedo variation, mean value in the red channel (linear), patina strength.
 const finishes={
- paving:['slate_floor',5.25,.48,.04,.62,.82,.024,0],
+ paving:['slate_floor',5.25,.432,.04,.7,.82,.024,0],
  stone:['rust_coarse_01',2.85,.78,.02,1.8,.9,.13,0],
  lacquer:['dark_wood',1.91,.349,.08,2.4,.58,.118,0],
  wood:['dark_wood',2.43,.48,.025,4,.89,.118,0],
@@ -31,6 +32,15 @@ const surfaceCode=`
  diffuseColor.rgb*=1.+(wear-1.)*surf.z;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.054,.145,.106)*(.36+.78*fleck),oxide*.87);
  diffuseColor.rgb*=mix(1.,polish.r,.68);
+ // Grain darkened by successive coats of lacquer. Worn patches reveal
+ // the warmer base on the long structural members.
+ if(details.w>.5){
+   float spots=texture2D(finish,grain*2.09+grain.yx*.11).g;
+   float rubbed=smoothstep(.688,.748,spots)*smoothstep(.99,1.56,wear);
+   float dull=1.-smoothstep(.06,.48,site.y+.12*(mottling-1.));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.059,.024),.43*rubbed+.11*dull);
+   polish.g+=.063*rubbed+.08*dull;
+ }
  #ifdef USE_COLOR
    // Broken pigment on fired clay, local exposure of the ceramic body.
    if(details.z<.01){
@@ -65,6 +75,8 @@ const oilLights=`
    power=7.;
  }
  vec3 ray=nearest*facing-site;
+ float phase=dot(nearest.xz*facing.xz,vec2(6.21,15.77));
+ power*=1.+.051*sin(lampTime*9.54+phase)+.033*sin(lampTime*4.7+phase);
  float height=nearest.y>2.8?1.19:nearest.y/1.115;
  // The broad oil bowl masks direct light on its stem and on the ground
  // directly underneath it. A little bounced light reaches the bronze there.
@@ -83,10 +95,11 @@ const oilLights=`
  outgoingLight+=flux*(visibility*nl*(material.diffuseColor+highlight)+(.019+.047*visibility)*diffuseColor.rgb);
  // Local amber bounce on the paving around the stands.
  if(site.y<.08)outgoingLight+=diffuseColor.rgb*vec3(1.05,.38,.102)*exp(-.73*lateral)*smoothstep(.0,.57,lateral);
- outgoingLight*=.74+.26*smoothstep(-.02,.52,site.y);
+ outgoingLight*=.65+.35*smoothstep(-.02,.52,site.y);
 `
 
-export function createFinishes(asset){
+export function createFinishes(asset,field){
+ if(!asset)return {material:(color,opts)=>new T.MeshStandardMaterial({color,...opts})}
  const loader=new T.ImageLoader(),sets=new Map(),pending=[]
  function load(file,base,color=false){
    // Ensure that a late or missing JPEG never produces a black render.
@@ -111,6 +124,10 @@ export function createFinishes(asset){
    const m=new T.MeshStandardMaterial({color,roughness,metalness,normalMap:normal,normalScale:new T.Vector2(gain,gain),...opts})
    m.customProgramCacheKey=()=>'room-pbr'
    m.onBeforeCompile=s=>{
+     s.uniforms.linearOutput=field.hdr
+     s.uniforms.roomField=field.grid
+     s.uniforms.bounce=field.strength
+     s.uniforms.lampTime=field.time
      s.uniforms.pigment={value:pigment}
      s.uniforms.finish={value:finish}
      s.uniforms.surf={value:new T.Vector4(1/size,1/mean,contrast,style==='stone'?1:0)}
@@ -123,14 +140,20 @@ export function createFinishes(asset){
          anchor=instanceMatrix*anchor;
        #endif
        site=(modelMatrix*anchor).xyz;`)
-     s.fragmentShader='varying vec3 site;varying float vertical; uniform sampler2D pigment,finish; uniform vec4 surf,details;\n'+s.fragmentShader
+     s.fragmentShader=gridGLSL+'uniform bool linearOutput; uniform float lampTime; varying vec3 site;varying float vertical; uniform sampler2D pigment,finish; uniform vec4 surf,details;\n'+s.fragmentShader
        .replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceCode)
        .replace('#include <roughnessmap_fragment>',`
           float roughnessFactor=clamp(roughness+details.y*(polish.g-details.x)+.23*oxide+.084*(1.-wear),.17,.97);`)
        .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness*(1.-.81*oxide);')
        .replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replaceAll('vNormalMapUv','grain'))
        .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv','grain'))
+       .replace('#include <envmap_physical_pars_fragment>',T.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );','$&'+boxCorrection))
+       .replace('#include <lights_fragment_end>',roomIrradiance+'\n#include <lights_fragment_end>')
        .replace('#include <opaque_fragment>',oilLights+'\n#include <opaque_fragment>')
+       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
+          // Alpha in the off-screen HDR buffer holds the reflection weight.
+          if(linearOutput)gl_FragColor.a=clamp((1.-smoothstep(.22,.72,roughnessFactor))*(.32+.51*metalnessFactor),.0,.92);
+       `)
    }
    return m
  }

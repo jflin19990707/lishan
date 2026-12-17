@@ -1,3 +1,8 @@
+import {tiledRoofs} from './roofs.js'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {companionLight} from './lightControls.js'
+import {makeFirmament} from './firmament.js'
+import {lightField} from './radiance.js'
 import {createRelief} from './relief.js'
 import {makeCasket} from './casket.js'
 import {createFinishes} from './finishes.js'
@@ -8,12 +13,12 @@ import * as T from 'three'
 
 // Interpretive model. The long side of the 80 × 50 m hypothesis runs east–west.
 // Local +Z is east. The display aisle, steps, lighting and furnishings are speculative.
-export function buildTomb(asset){
+export function buildTomb(asset,unpack){
  const scene=new T.Scene(),PI=Math.PI,{sin,cos,abs,pow,max,min}=Math
  let seed=212
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  scene.background=new T.Color(0x101b27)
- scene.fog=new T.FogExp2(0x263442,.022)
+ scene.fog=new T.FogExp2(0x213140,.019)
  const batches=new Map(),forms=new Map(),helper=new T.Object3D()
  function add(g,m,x,y,z,a=1,b=1,c=1,r=0,rz=0,rx=0){
    if(!batches.has(m))batches.set(m,new Map())
@@ -24,6 +29,13 @@ export function buildTomb(asset){
  }
  const cube=new T.BoxGeometry()
  function box(m,x,y,z,w,h,d,ry=0){add(cube,m,x,y,z,w,h,d,ry)}
+ // Selected structural edges have rounded profiles so grazing oil light
+ // picks up a narrow highlight. Reuse the same section for repeated parts.
+ function joinery(m,x,y,z,w,h,d,r=.017){
+   const key=[w,h,d,r].join('/')
+   if(!forms.has(key))forms.set(key,new RoundedBoxGeometry(w,h,d,1,r))
+   add(forms.get(key),m,x,y,z)
+ }
  function tube(m,x,y,z,rt,rb,h,n=24){
    const k='c'+(rt/rb).toFixed(3)+'_'+n
    if(!forms.has(k))forms.set(k,new T.CylinderGeometry(rt/rb,1,1,n))
@@ -31,8 +43,10 @@ export function buildTomb(asset){
  }
  const sphere=new T.SphereGeometry(1,16,12)
  const bead=(m,x,y,z,r)=>add(sphere,m,x,y,z,r,r,r)
- const {material,loaded}=createFinishes(asset)
+ const field=lightField(unpack)
+ const {material,loaded}=createFinishes(asset,field)
  function paint(w,h,fn){
+   if(!asset)return new T.Texture()
    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
    const g=canvas.getContext('2d');fn(g,w,h)
    const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t
@@ -83,13 +97,13 @@ export function buildTomb(asset){
  const darken=new T.MeshBasicMaterial({map:pool,transparent:true,depthWrite:false,fog:false,opacity:.78})
  const patch=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  function contact(x,y,z,d){add(patch,darken,x,y,z,d,1,d)}
- const beam=new T.DirectionalLight(0xffe7cc,1.13)
+ const beam=new T.DirectionalLight(0xffe7cc,.8)
  beam.position.set(-10,29,14);beam.castShadow=true
  beam.shadow.mapSize.setScalar(innerWidth<720?1024:2048)
  Object.assign(beam.shadow.camera,{left:-27,right:27,top:38,bottom:-38,near:.5,far:72})
  beam.shadow.camera.updateProjectionMatrix()
  beam.shadow.bias=-.00024;beam.shadow.normalBias=.021
- scene.add(beam,new T.HemisphereLight(0xb5d5f2,0xc38a63,.94))
+ scene.add(beam,new T.HemisphereLight(0xb9d6fa,0xc38a63,.84))
  function spot(x,y,z,c,intensity,d){
    let l=new T.PointLight(c,intensity,d,1.72);l.position.set(x,y,z);scene.add(l)
  }
@@ -114,19 +128,22 @@ export function buildTomb(asset){
    for(let z of [-32,-24,-16,-8,0,8,16,24,32]){
      const x=13.95*s
      contact(x,-.004,z,5.03);tube(ash,x,.27,z,1.14,1.31,.56,8);tube(black,x,.84,z,.94,1.03,.69,12)
-     tube(red,x,6.05,z,.61,.79,9.99,24)
+     tube(red,x,6.05,z,.61,.79,9.99,36)
+     for(const [y,r,h] of [[.51,1.18,.09],[.62,1.08,.1],[.77,1.027,.055],[1.035,.957,.041],[1.24,.902,.043],[2.58,.854,.032],[8.91,.74,.053],[10.48,.755,.2]]){
+       tube(y<.67?ash:y===.77?copper:black,x,y,z,r,r+.014,h,32)
+     }
      for(let y of [1.12,1.38,2.7,8.8,9.86,10.54])tube(gold,x,y,z,.885-y*.017,.885-y*.017,.09)
      for(let y of [2,9.42])tube(trim,x,y,z,.854-y*.017,.854-y*.017,1.04)
      for(let j=0;j<4;j++){
        const span=2.3+j*1.4
-       box(j%2?black:red,x,10.77+j*.65,z,span,.54,1.34)
-       box(j%2?red:black,x,11+j*.65,z,1.34,.53,span)
+       joinery(j%2?black:red,x,10.77+j*.65,z,span,.54,1.34)
+       joinery(j%2?red:black,x,11+j*.65,z,1.34,.53,span)
        for(let a of sides){
          box(trim,x+a*(span*.5-.38),11.1+j*.65,z,.78,.3,1.42)
          box(gold,x,11.32+j*.65,z+a*(span*.5-.37),1.4,.08,.84)
        }
      }
-     box(black,19.8*s,11.78,z,11,.62,.61)
+     joinery(black,19.8*s,11.78,z,11,.62,.61)
    }
    for(let z of wallZ)box(trim,13.82*s,13.28,z,.45,.62,8)
    box(red,14.02*s,14.15,0,1.35,.84,80)
@@ -135,46 +152,7 @@ export function buildTomb(asset){
    for(let z=-39;z<40;z+=2)box(ash,19.3*s,12.94,z,11.1,.35,.38)
    for(const a of [2.1,2.33,2.64])box(a===2.33?red:gold,s*a,.008,0,a===2.33?.33:.04,.025,79)
  }
- // A painted night sky on a flat timber ceiling. The constellations are diagrammatic.
- const sky=paint(1536,4096,(g,w,h)=>{
-   g.fillStyle='#071024';g.fillRect(0,0,w,h)
-   function disk(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()}
-   for(let i=0;i<520;i++){
-     let y=random()*h,x=w/2+370*sin(y*.003)+random()*420-210,r=40+180*random()
-     let gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'#4e92af11');gr.addColorStop(1,'#2c648500')
-     disk(x,y,r,gr)
-   }
-   g.strokeStyle='#c5964e';g.lineWidth=2.8
-   for(const y of [0,h*.5,h]){
-     for(let r of [126,147,416,432,661,692,700]){g.beginPath();g.arc(w*.5,y,r,0,2*PI);g.stroke()}
-     for(let a=0;a<360;a+=2){
-       let u=cos(a*PI/180),v=sin(a*PI/180),r=a%10?677:653
-       g.beginPath();g.moveTo(w*.5+u*r,y+v*r);g.lineTo(w*.5+u*691,y+v*691);g.stroke()
-     }
-   }
-   for(let i=0;i<11200;i++)disk(random()*w,random()*h,.38+pow(random(),5)*2.3,random()<.7?'#b8cfda':'#ffeab3')
-   // A schematic dipper, and contrasting sun and moon discs.
-   for(const [x,y,sun] of [[255,2000,true],[1277,2060,false]]){
-      disk(x,y,83,'#ab7739');disk(x,y,78,'#18283b')
-      disk(x,y,61,sun?'#f5ad4b':'#c0e0ec')
-      if(!sun)disk(x-23,y-9,52,'#13223d')
-      else for(let i=0;i<18;i++){const a=i*PI/9;disk(x+cos(a)*70,y+sin(a)*70,4,'#feeabc')}
-   }
-   g.strokeStyle='#ffee99';g.lineWidth=3;g.beginPath()
-   for(let [x,y] of [[515,1838],[589,1934],[720,1984],[826,2061],[763,2189],[910,2264],[966,2130],[826,2061]])g.lineTo(x,y)
-   g.stroke()
-   for(let [x,y] of [[515,1838],[589,1934],[720,1984],[826,2061],[763,2189],[910,2264],[966,2130]])disk(x,y,11,'#ffda89')
-   for(let i=0;i<115;i++){
-     let x=random()*w,y=random()*h
-     g.strokeStyle='#d5bf89bc'
-     for(let j=0;j<3+(i%4);j++){
-       let nx=x+random()*105-52,ny=y+random()*125-53
-       g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();disk(x,y,5.7,'#ffe59c');x=nx;y=ny
-     }
-     disk(x,y,5.7,'#ffe59c')
-   }
- })
- const roof=new T.Mesh(new T.PlaneGeometry(27.1,80),material(0xb7cce9,{map:sky,emissiveMap:sky,emissive:0xb8cde0,emissiveIntensity:.53},'mural'));roof.rotation.x=PI/2;roof.position.y=14.96;scene.add(roof)
+ makeFirmament(scene,{material,paint,add,box,tube,bead,black,red,gold,copper,trim})
  const halo=paint(128,128,g=>{let gr=g.createRadialGradient(64,64,0,64,64,64);for(let [p,c] of [[0,'#ffefba'],[.04,'#ffce6eeb'],[.17,'#ff981150'],[.48,'#ed65061c'],[1,'#fe620000']])gr.addColorStop(p,c);g.fillStyle=gr;g.fillRect(0,0,128,128)})
  const embers=[]
  const spun=new T.LatheGeometry([[.002,0],[.258,0],[.266,.025],[.263,.045],[.202,.056],[.198,.08],[.145,.092],[.086,.164],[.056,.196],[.052,.27],[.034,.63],[.052,.735],[.106,.8],[.151,.836],[.235,.865],[.271,.91],[.288,.982],[.303,1.01],[.301,1.033],[.277,1.042],[.245,.953],[.156,.925],[.001,.915]].map(v=>new T.Vector2(...v)),32)
@@ -201,7 +179,7 @@ export function buildTomb(asset){
  }
  // Raised lacquer enclosure, edged with gilt bands and suspended jade rings.
  for(let i=0;i<4;i++){
-   box(i%2?black:ash,0,.19+i*.4,0,11.6-.66*i,.4,14.4-.6*i)
+   joinery(i%2?black:ash,0,.19+i*.4,0,11.6-.66*i,.4,14.4-.6*i)
    const edge=i%2?trim:gold,w=11.63-.66*i,d=14.43-.6*i,h=i%2?.087:.027
    for(const side of sides){
      box(edge,side*w/2,.31+i*.4,0,.065,h,d)
@@ -209,13 +187,14 @@ export function buildTomb(asset){
    }
  }
  for(let s of sides)for(let i=0;i<10;i++){
-   box(black,0,.08+i*.16,s*(10.13-i*.428),4.42,.16,.46)
+   joinery(black,0,.08+i*.16,s*(10.13-i*.428),4.42,.16,.46)
    box(gold,0,.151+i*.16,s*(10.333-i*.428),4.45,.021,.042)
  }
  for(let s of sides){
    for(let z of [-5.72,-3.42,0,3.42,5.72])lamp(4.02*s,z,1.6,1.19)
  }
- for(let i=0;i<4;i++)box(i%2?red:black,0,1.662+i*.145,0,5.17-.32*i,.15,8.64-.35*i)
+ for(let i=0;i<4;i++)joinery(i%2?red:black,0,1.662+i*.145,0,5.17-.32*i,.15,8.64-.35*i)
+ const roof=tiledRoofs({material,add,box,black,copper})
  const ring=new T.TorusGeometry(.257,.057,10,36)
  // Four watch platforms frame the rear wall in the reference illustrations.
  // The towers, lacquer panels and paired doors are our own speculative elevation.
@@ -273,12 +252,10 @@ export function buildTomb(asset){
        }
        box(red,x,y+.51,-34.77,3.86,.09,.09)
        box(trim,x,y+1.28,-36.5,4.12,.24,3.76)
-       for(let k=0;k<8;k++)box(k===0?copper:obsidian,x,y+1.45+.096*k,-36.5,5.25-.49*k,.115,4.35-.568*k)
-       box(gold,x,y+2.23,-36.5,2.09,.103,.152)
-       for(let a=-10;a<=10;a++)bead(copper,x+.249*a,y+1.44,-34.291,.078)
+       roof(x,y+1.45,-36.5,true)
      }
    }
-   box(red,1.495*s,2.62,-36.17,2.935,5.25,.32)
+   joinery(red,1.495*s,2.62,-36.17,2.935,5.25,.32)
    for(let i=0;i<10;i++)box(black,s*(.126+i*.297),2.62,-35.997,.019,5.19,.042)
    for(let i of [0,1,2,3])box(obsidian,1.5*s,.32+i*1.52,-35.89,3,.26,.154)
    for(let i=0;i<6;i++)for(let j=0;j<4;j++)bead(gold,s*(.23+.48*i),.32+j*1.52,-35.785,.063)
@@ -302,6 +279,11 @@ export function buildTomb(asset){
          let y=1.15+t*1.25
          box(black,cx,y,z,2.5,.18,3.66)
          box(red,cx,y+.36,z,1.68,.76,2.66)
+         for(const s of sides){
+           box(black,cx,y+.42,z+s*1.34,1.56,.53,.056)
+           for(let i=-6;i<=6;i++)box(i%3===0?red:copper,cx+i*.122,y+.42,z+s*1.379,.042,.53,.03)
+           box(trim,cx,y+.694,z+s*1.386,1.8,.093,.058)
+         }
          for(let side of sides){
            for(let k=-2;k<=2;k++){
              box(black,cx+side*.85,y+.42,z+k*.47,.055,.53,.42)
@@ -312,8 +294,7 @@ export function buildTomb(asset){
            box(gold,cx+side*1.255,y+.164,z,.08,.056,3.46)
          }
          for(let side of sides)for(let k=-2;k<=2;k++)tube(gold,cx+side*1.05,y+.39,z+k*.78,.056,.056,.89,8)
-         for(let a=0;a<7;a++)box(a===0?copper:coal,cx,y+.8+a*.085,z,2.68-a*.41,.095,3.89-a*.31)
-         box(gold,cx,y+1.386,z,.14,.12,2.29)
+         roof(cx,y+.814,z)
        }
      }
    }
@@ -325,7 +306,7 @@ export function buildTomb(asset){
  spot(17,3.8,1.7,0xffe4b4,61,9);spot(-17,3.8,1.7,0xffe4b4,61,9)
  for(let s of sides)for(let z of [-30,-20,-10,0,10,20,30]){
    const x=s*19.11
-   box(black,x,.31,z,2.32,.62,7.1);box(trim,x,.63,z,2.4,.17,7.22);box(black,x,.746,z,2.44,.072,7.32)
+   joinery(black,x,.31,z,2.32,.62,7.1);box(trim,x,.63,z,2.4,.17,7.22);joinery(black,x,.746,z,2.44,.072,7.32)
    for(let j=-2;j<=2;j++){
      const r=1.12-.13*abs(j),v=z+j*1.39
      if(abs(z)%20===10){
@@ -362,7 +343,7 @@ export function buildTomb(asset){
    for(let i=0;i<8;i++){
      let x=side*3.28,z=(21.91+i*1.61)
      for(let t of sides){
-       box(black,x,.11,z*t,.88,.22,.83);box(trim,x,.158,z*t,.89,.061,.84);box(ash,x,.241,z*t,.902,.061,.86)
+       joinery(black,x,.11,z*t,.88,.22,.83);box(trim,x,.158,z*t,.89,.061,.84);joinery(ash,x,.241,z*t,.902,.061,.86)
        contact(x,.276,z*t,.76)
        placements.push([x,z*t,-side*1.24,.273])
      }
@@ -391,7 +372,7 @@ export function buildTomb(asset){
  {name:'水银江海',at:[6.58,8.75,-2.95,-.293],quote:'以水银为百川江河大海',note:'研究人员曾测得封土上方的汞异常。这里用流动的银光表现古书记述，实际汞量、河道轮廓及流动状态仍未知。'},
  {name:'外椁',at:[-1.87,7.44,-.399,.166],quote:'下铜而致椁',note:'椁是棺外的围护结构。“下铜”有不同解释。这里用漆木、金色边饰和玉环示意，原文未说整个外椁由铜铸成。'},
  {name:'棺椁剖视',at:[2.85,4.92,.54,-.82],eye:9.24,cut:true,quote:'致椁',note:'移去上盖，分辨外椁、内层与漆棺。层数、材质、双凤纹样与随葬玉器均为示意。走动即可返回地面视角并合上椁盖。'},
- {name:'星象',at:[.05,5.76,0,1.117],quote:'上具天文',note:'以北斗、日月和星群表现天文。古书没有留下星图，具体星位、圆环、色彩和顶面构造均为创作。'},
+ {name:'星象',at:[.05,9.3,0,1.045],portrait:[.05,18.2,0,.752],quote:'上具天文',note:'以北斗、日月和星群表现天文。《史记》没有记载星图。藻井、日中鸟、嵌珠和星位均为艺术推演。'},
  {name:'百官',at:[1.27,26.87,-1.114,-.207],quote:'宫观百官',note:'冠、交领长襦和袖手姿态取自封土西南 K0006 坑的陶俑。这里借它们表现“百官”，主墓室内是否有同类人俑尚未知。'},
  {name:'水禽',at:[1.91,-14.1,-1.34,-.229],quote:'奇器珍怪',note:'觅食的铜鹤和天鹅取材于 K0007 陪葬坑。将它们置于江海旁是联想，古书未列出具体器物或陈放地点。'},
  {name:'宫观',at:[-.63,-21.55,-1.25,-.162],eye:3.41,quote:'宫观',note:'小型殿阁借鉴地面建筑的灰瓦与朱柱。为呈现古书中的宫观而采用缩景，原有建筑的形制、尺度和数量未知。'},
@@ -414,9 +395,17 @@ export function buildTomb(asset){
    if(z>10&&Math.hypot(x-2.46,(z+2)%4-2)<.33)return false
    return !(z>2&&Math.hypot(x-22.9,z%8-4)<.69)
  }
- const render=chamberLens(scene,loaded,relief)
- return {scene,render,stops,spawn:stops[0].at,walkable,cutaway(open){if(cover.visible===!!open)relief.invalidate();cover.visible=!open},height(x,z){if(abs(x)>=2.06&&abs(x)<12.19&&abs(abs(z)-8.76)<.691)return bridge(abs(x));return (abs(x)<=2.08||abs(x)<3.72&&abs(z)<6.01)?min(1.6,max(0,(10.42-abs(z))*.373)):0},
+ if(!asset)return {scene,embers}
+ const draw=chamberLens(scene,Promise.all([loaded,field.ready]),relief,field)
+ const carry=companionLight(scene,field.settings,beam)
+ function render(renderer,camera){carry(renderer,camera);draw(renderer,camera)}
+ return {scene,render,stops,settings:field.settings,refreshLight:relief.invalidate,lightReady:field.ready,
+ get hasField(){return field.active},spawn:stops[0].at,walkable,cutaway(open){
+   if(cover.visible===!!open){relief.invalidate();beam.shadow.needsUpdate=true}
+   cover.visible=!open
+ },height(x,z){if(abs(x)>=2.06&&abs(x)<12.19&&abs(abs(z)-8.76)<.691)return bridge(abs(x));return (abs(x)<=2.08||abs(x)<3.72&&abs(z)<6.01)?min(1.6,max(0,(10.42-abs(z))*.373)):0},
  update(t,camera){
+   field.update(t)
    flicker.value=t
    relief.update(t,camera)
    embers.forEach(([x,y,z,r],i)=>{helper.position.set(x,y,z);helper.quaternion.copy(camera.quaternion);helper.scale.setScalar(r*(1+.11*sin(t*7+i*3)+.04*cos(t*11+i)));helper.updateMatrix();sparks.setMatrixAt(i,helper.matrix)})
